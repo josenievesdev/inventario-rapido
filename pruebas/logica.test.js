@@ -1,0 +1,265 @@
+/* Reglas sin pantalla. Ejecutar desde la carpeta del proyecto: node --test */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const raiz = path.join(__dirname, "..");
+const contexto = vm.createContext({ console, Intl, URL });
+["configuracion/columnas", "configuracion/ajustes", "nucleo/eventos", "nucleo/textos", "nucleo/numeros", "nucleo/productos",
+  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "google/conexion"].forEach((archivo) => {
+  vm.runInContext(fs.readFileSync(path.join(raiz, "js", archivo + ".js"), "utf8"), contexto, { filename: archivo });
+});
+const App = vm.runInContext("App", contexto);
+const igual = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+const vacias = () => Object.fromEntries(App.columnas.map(({ clave, tipo }) => [clave, tipo === "texto" ? "" : null]));
+const producto = (datos) => ({
+  ...vacias(), id: "producto-1", codigo: "0000", nombre: "Café", sku: "", precioCompra: null, precioVenta: null, stock: 1,
+  registrado: "", actualizado: "", version: 1, estado: "subido", cambios: [], motivo: "", ...datos
+});
+
+test("los números se leen como se escriben en Colombia", () => {
+  const casos = { "1500": 1500, "1.500": 1500, "1,500": 1500, "1.500.000": 1500000, "1.500,50": 1500.5, "1,500.50": 1500.5,
+    "12,5": 12.5, "12.5": 12.5, "0": 0, "007": 7, "$ 2.300": 2300, "1 500": 1500, "0,75": 0.75, "12,": 12, "12.345": 12345 };
+  Object.entries(casos).forEach(([texto, numero]) => assert.equal(App.numeros.leer(texto), numero, texto));
+  ["", "  ", "$"].forEach((texto) => assert.equal(App.numeros.leer(texto), null));
+  ["abc", "-5", "1.2.3", "1,,5", "1e5", ".", "12a", "1.50.000"].forEach((texto) => assert.ok(Number.isNaN(App.numeros.leer(texto)), texto));
+});
+
+test("lo que se muestra se vuelve a leer igual", () => {
+  [0, 7, 999, 1500, 12.5, 1500.5, 1234567.89, 9999999].forEach((n) => assert.equal(App.numeros.leer(App.numeros.mostrar(n)), n));
+});
+
+test("una fila se valida completa", () => {
+  const nada = () => undefined;
+  const buena = App.productos.revisarFila({ nombre: "  Café   molido ", sku: "0012", precioCompra: "1.500", precioVenta: "", stock: "0" }, nada);
+  igual(buena, { valores: { ...vacias(), nombre: "Café molido", sku: "0012", precioCompra: 1500, precioVenta: null, stock: 0 }, errores: [] });
+  const mala = App.productos.revisarFila({ nombre: "", sku: "=A1", precioCompra: "x", precioVenta: "7701234567890", stock: "" }, nada);
+  igual(mala.errores.map((e) => e.clave), ["nombre", "sku", "precioCompra", "precioVenta", "stock"]);
+  igual(App.productos.revisarFila({ nombre: "a", sku: "", precioCompra: "", precioVenta: "", stock: "1,5" }, nada).errores.map((e) => e.clave), ["stock"]);
+  igual(App.productos.revisarFila({ nombre: "a", sku: "", precioCompra: "", precioVenta: "", stock: "7701234567890" }, nada).errores.map((e) => e.clave), ["stock"]);
+});
+
+test("códigos con ceros", () => {
+  assert.equal(App.productos.formatoCodigo(0), "0000");
+  assert.equal(App.productos.formatoCodigo(12), "0012");
+  assert.equal(App.productos.formatoCodigo(12345), "12345");
+});
+
+test("buscar, filtrar, ordenar y resumir", () => {
+  const lista = [
+    producto({ id: "a", codigo: "0000", siigo: "7318", nombre: "Café molido 500", sku: "770", stock: 3, precioCompra: 1000 }),
+    producto({ id: "b", codigo: "0010", nombre: "Azúcar", stock: 0, precioCompra: 500 }),
+    producto({ id: "c", codigo: "0002", nombre: "Sal", stock: 2 })
+  ];
+  const ids = (texto, filtro) => App.consultas.filtrar(lista, { texto, filtro }).map((p) => p.id).join("");
+  assert.equal(ids("CAFE 500", "todos"), "a");
+  assert.equal(ids("0010", "todos"), "b");
+  assert.equal(ids("770", "todos"), "a");
+  assert.equal(ids("7318", "todos"), "a");
+  assert.equal(ids("", "conStock"), "ac");
+  assert.equal(ids("", "sinStock"), "b");
+  igual(App.consultas.ordenar([...lista]).map((p) => p.codigo), ["0010", "0002", "0000"]);
+  igual(App.consultas.resumir(lista), { productos: 3, unidades: 5, valor: 3000, sinStock: 1, conStock: 2, sinPrecio: 1 });
+});
+
+test("tras subir: confirmado, editado mientras subía, rechazado y borrado en otro equipo", () => {
+  const enviado = producto({ estado: "pendiente", cambios: null, version: 2 });
+  igual(App.fusion.trasSubir(enviado, enviado, { ok: true, codigo: "0007" }).producto, { ...enviado, codigo: "0007", estado: "subido", cambios: [], motivo: "" });
+  const editado = { ...enviado, version: 3, stock: 9 };
+  const salida = App.fusion.trasSubir(editado, enviado, { ok: true, codigo: "0000" }).producto;
+  assert.equal(salida.estado, "pendiente");
+  igual(salida.cambios, ["stock"]);
+  assert.equal(App.fusion.trasSubir(enviado, enviado, { ok: false, error: "x" }).producto.estado, "error");
+  assert.equal(App.fusion.trasSubir(enviado, enviado, { ok: false, borrado: true }).quitar, true);
+});
+
+test("tras leer: aquí gana solo la casilla editada; lo demás viene de la hoja", () => {
+  const remoto = { id: "producto-1", codigo: "0000", nombre: "Café de la hoja", sku: "1", precioCompra: 10, precioVenta: null, stock: 5, registrado: "", actualizado: "" };
+  const leer = (local, extra) => App.fusion.trasLeer(new Map([[local.id, local]]), { productos: [remoto], borrados: [], problemas: [], ...extra }, new Set());
+  const mezcla = leer(producto({ estado: "pendiente", cambios: ["stock"], stock: 99 })).poner[0];
+  assert.equal(mezcla.nombre, "Café de la hoja");
+  assert.equal(mezcla.stock, 99);
+  assert.equal(mezcla.estado, "pendiente");
+  assert.equal(leer(producto({ stock: 1 })).poner[0].stock, 5);
+  assert.equal(leer(producto({ ...remoto, estado: "subido" })).poner.length, 0);
+});
+
+test("tras leer: lo que falta en la hoja se pregunta, lo borrado se quita y lo pendiente se conserva", () => {
+  const leer = (local, extra) => App.fusion.trasLeer(new Map([[local.id, local]]), { productos: [], borrados: [], problemas: [], ...extra }, new Set());
+  assert.equal(leer(producto()).poner[0].estado, "ausente");
+  igual(leer(producto(), { borrados: ["producto-1"] }), { poner: [], quitar: ["producto-1"], vaciadas: [] });
+  igual(leer(producto(), { problemas: [{ id: "producto-1" }] }), { poner: [], quitar: [], vaciadas: [] });
+  igual(leer(producto({ estado: "pendiente", cambios: null })), { poner: [], quitar: [], vaciadas: [] });
+});
+
+test("tras leer: un borrado que aún no sube no reaparece", () => {
+  const remoto = { id: "producto-1", codigo: "0000", nombre: "Café", sku: "", stock: 1 };
+  igual(App.fusion.trasLeer(new Map(), { productos: [remoto], borrados: [], problemas: [] }, new Set(["producto-1"])), { poner: [], quitar: [], vaciadas: [] });
+});
+
+test("tras leer: una columna que llega toda vacía no borra lo de aquí, se pregunta", () => {
+  const remoto = (n, datos) => ({ id: "producto-" + n, codigo: "000" + n, nombre: "P" + n, sku: "", precioCompra: null, precioVenta: null, stock: 1, registrado: "", actualizado: "", ...datos });
+  const local = (n, datos) => [remoto(n).id, producto({ ...remoto(n), ...datos })];
+  const leer = (locales, productos) => App.fusion.trasLeer(new Map(locales), { productos, borrados: [], problemas: [] }, new Set());
+
+  const vacia = leer([local(1, { sku: "0011" }), local(2, { sku: "0022" })], [remoto(1), remoto(2)]);
+  igual(vacia.vaciadas, [{ clave: "sku", titulo: "SKU", ids: ["producto-1", "producto-2"] }]);
+  igual(vacia.poner, []);
+  const mezcla = leer([local(1, { sku: "0011", precioCompra: 5 })], [remoto(1, { nombre: "Nombre nuevo" })]);
+  igual(mezcla.vaciadas.map((v) => v.clave), ["sku", "precioCompra"]);
+  assert.equal(mezcla.poner[0].nombre + mezcla.poner[0].sku + mezcla.poner[0].precioCompra, "Nombre nuevo00115"); // lo demás sí se actualiza
+
+  const numeros = [1, 2, 3, 4, 5];
+  const casiToda = leer(numeros.map((n) => local(n, { sku: "00" + n })), numeros.map((n) => remoto(n, n > 3 ? { sku: "nuevo" + n } : {})));
+  igual(casiToda.vaciadas[0].ids, ["producto-1", "producto-2", "producto-3"]); // aunque otras filas sí traigan dato
+  igual(casiToda.poner.map((p) => p.sku), ["nuevo4", "nuevo5"]);
+
+  const parcial = leer([local(1, { sku: "0011" }), local(2, { sku: "0022" })], [remoto(1), remoto(2, { sku: "0022" })]);
+  igual(parcial.vaciadas, []); // borrar un dato suelto en la hoja es una corrección normal
+  assert.equal(parcial.poner[0].sku, "");
+  igual(leer([local(1, { sku: "0011", estado: "pendiente", cambios: ["sku"] })], [remoto(1)]).vaciadas, []); // aún no se ha subido
+  igual(leer([], [remoto(1), remoto(2)]).vaciadas, []); // equipo nuevo
+  igual(leer([local(1, { sku: "0011" })], []).vaciadas, []); // hoja vacía: se pregunta de otra forma
+});
+
+test("el CSV tiene una columna por dato y conserva los ceros", () => {
+  const csv = App.csv.crear([producto({ codigo: "0001", nombre: 'Tubo 1/2"; negro', sku: "0077", precioCompra: 1500.5, stock: 0 })]);
+  assert.equal(csv.charCodeAt(0), 0xFEFF); // para que Excel reconozca las tildes
+  const [titulos, fila] = csv.slice(1).split("\r\n").map((linea) => linea.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/));
+  assert.equal(titulos.length, App.columnas.length + 3);
+  assert.equal(fila.length, titulos.length);
+  const valor = (titulo) => fila[titulos.indexOf('"' + titulo + '"')];
+  assert.deepEqual(["Código", "Producto", "SKU", "Precio compra", "Precio venta", "Stock contado"].map(valor),
+    ['"0001"', '"Tubo 1/2""; negro"', '"0077"', "1500,5", "", "0"]);
+});
+
+test("el catálogo de Siigo se arma con lo que entrega la hoja", () => {
+  const catalogo = App.catalogo.armar({
+    fecha: "2026-12-01T15:00:00.000Z", enlace: "https://docs.google.com/spreadsheets/d/x/edit#gid=7",
+    columnas: [
+      { clave: "codigo", titulo: "Código" }, { clave: "nombre", titulo: "Producto" }, { clave: "referencia", titulo: "Referencia" },
+      { clave: "disponible", titulo: "Disponible" }, { clave: "bodega:9", titulo: "Bodega CR 9", nombre: "CR 9" },
+      { clave: "bodega:10", titulo: "Bodega CR 11", nombre: "CR 11" }, { clave: "precio:COP|1", titulo: "Precio de venta 1" },
+      { clave: "algo:nuevo", titulo: "Columna que esta versión no conoce" }, { clave: "activo", titulo: "Activo" }
+    ],
+    filas: [["0101543", "TOMA DOBLE GFCI 15A", "ETI138", 10, 10, null, 60000, "x", "Sí"], ["0101544", "MALLA", "", null, null, null, null, "", "No"]]
+  });
+  assert.equal(catalogo.fecha + " " + catalogo.enlace, "2026-12-01T15:00:00.000Z https://docs.google.com/spreadsheets/d/x/edit#gid=7");
+  igual(catalogo.bodegas.map((bodega) => bodega.nombre), ["CR 9", "CR 11"]);
+  igual(catalogo.listas.map((lista) => lista.nombre), ["Precio de venta 1"]);
+  const [toma, malla] = catalogo.productos;
+  igual([toma.codigo, toma.disponible, toma.bodegas, toma.precios, toma.activo], ["0101543", 10, [10, null], [60000], "Sí"]);
+  igual([malla.disponible, malla.bodegas, malla.precios, malla.barras], [null, [null, null], [null], ""]); // sin dato: vacío, no cero
+  assert.ok(!Object.keys(toma).some((clave) => clave.includes("nuevo")));
+  igual(App.catalogo.armar(null).productos, []);
+});
+
+test("lo contado se compara con el stock de Siigo: diferencia = contado − Siigo", () => {
+  const columnas = ["codigo", "nombre", "disponible"].map((clave) => ({ clave, titulo: clave }));
+  const catalogo = App.catalogo.armar({ columnas, filas: [["0101543", "ALAMBRE 12 NEGRO", 28.5], ["0101544", "SIN DATO", null]] });
+  const ver = (codigo, contado) => {
+    const r = App.catalogo.frenteASiigo(catalogo, codigo, contado);
+    return [r.tipo, r.siigo, r.diferencia];
+  };
+  igual(ver("0101543", 30), ["distinto", 28.5, 1.5]);
+  igual(ver("0101543", 27.3), ["distinto", 28.5, -1.2]); // sin errores de decimales
+  igual(ver("0101543", 28.5), ["igual", 28.5, 0]);
+  igual(ver("0101543", null), ["sin-conteo", 28.5, null]);
+  igual(ver(" 0101543 ", 0), ["distinto", 28.5, -28.5]);
+  igual(ver("0101544", 3), ["sin-conteo", null, null]);   // Siigo no tiene el dato
+  igual(ver("9999999", 3), ["falta", null, null]);        // ese código no está en la copia
+  igual(ver("", 3), ["sin", null, null]);
+  assert.equal(App.catalogo.porCodigo(catalogo, "0101543").nombre, "ALAMBRE 12 NEGRO");
+});
+
+test("en Siigo se encuentra por nombre, código, referencia de la caja o código de barras", () => {
+  const columnas = ["codigo", "nombre", "referencia", "barras", "activo", "disponible", "grupo"].map((clave) => ({ clave, titulo: clave }));
+  const fila = (codigo, nombre, referencia, otros = {}) =>
+    [codigo, nombre, referencia, otros.barras || "", otros.activo || "Sí", otros.disponible ?? 1, otros.grupo || ""];
+  const catalogo = App.catalogo.armar({ columnas, filas: [
+    fila("0101538", "CINTA AISLANTE", "3M-1700", { grupo: "5. Tomas e interruptores" }),
+    fila("0101539", "TOMA DOBLE AGOTADA", "OLD-2", { disponible: 0 }),
+    fila("0101540", "CÁMARA DE INSPECCIÓN", "CAM-01"),
+    fila("0101541", "TOMA DOBLE VIEJA", "OLD-1", { activo: "No" }),
+    fila("0101542", "INTERRUPTOR DOBLE", "ETI113", { barras: "7701234567890" }),
+    fila("0101543", "TOMA DOBLE GFCI 15A", "ETI138"),
+    fila("0101544", "TOMA SENCILLA", "ETI1380")
+  ] });
+  const codigos = (texto, limite) => [...App.catalogo.buscar(catalogo, texto, limite).productos].map((producto) => producto.codigo);
+  assert.deepEqual(codigos("ETI138"), ["0101543", "0101544"]);   // la referencia exacta primero, luego la que empieza igual
+  assert.deepEqual(codigos("eti-138"), ["0101543", "0101544"]);  // con guion, espacio o minúsculas es la misma
+  assert.deepEqual(codigos("Eti 138"), ["0101543", "0101544"]);
+  assert.deepEqual(codigos("3m1700"), ["0101538"]);
+  assert.deepEqual(codigos("7701234567890"), ["0101542"]);
+  assert.deepEqual(codigos("0101543"), ["0101543"]);
+  assert.deepEqual(codigos("1543"), ["0101543"]);                // un pedazo del código
+  assert.deepEqual(codigos("camara inspeccion"), ["0101540"]);   // sin tildes
+  assert.deepEqual(codigos("gfci"), ["0101543"]);
+  // El nombre que empieza así va antes; a igual coincidencia, activos con existencias, activos en cero e inactivos.
+  assert.deepEqual(codigos("toma"), ["0101543", "0101544", "0101539", "0101541", "0101538"]);
+  assert.deepEqual(codigos("doble toma"), ["0101543", "0101539", "0101541"]); // en cualquier orden
+  assert.deepEqual(codigos("toma interruptor"), ["0101538"]);    // también por el grupo
+  const { total, productos } = App.catalogo.buscar(catalogo, "toma", 2);
+  assert.equal(total + "/" + productos.length, "5/2");
+  // Sin texto se ve todo, en el orden de la hoja.
+  assert.deepEqual(codigos("   "), ["0101538", "0101539", "0101540", "0101541", "0101542", "0101543", "0101544"]);
+  assert.equal(App.catalogo.buscar(catalogo, "", 3).total + "/" + App.catalogo.buscar(catalogo, "", 3).productos.length, "7/3");
+  assert.equal(App.catalogo.buscar(null, "toma").total, 0);
+  assert.equal(App.catalogo.buscar(catalogo, "nada parecido").total, 0);
+});
+
+test("solo se acepta la URL publicada", () => {
+  const buena = "https://script.google.com/macros/s/AKfy_cb-1/exec";
+  [buena, buena + "/", "https://script.google.com/a/macros/empresa.com/s/AK/exec"].forEach((url) => assert.equal(App.google.revisarUrl(url), "", url));
+  ["", "hola", "http://script.google.com/macros/s/x/exec", "https://script.google.com.malo.com/macros/s/x/exec", "https://script.google.com/home/projects/x/edit",
+    "https://script.google.com/macros/s/x/dev", "https://docs.google.com/spreadsheets/d/x/edit", "https://script.google.com/macros/s/x"]
+    .forEach((url) => assert.ok(App.google.revisarUrl(url), url));
+});
+
+test("solo se abren enlaces a hojas de Google", () => {
+  const buena = "https://docs.google.com/spreadsheets/d/1ri8R8XwvWddu52tA_ZNsmW1Ov-x/edit#gid=1405479802";
+  assert.equal(App.google.enlaceSeguro(buena), buena);
+  [undefined, "", "javascript:alert(1)", "https://malo.com/spreadsheets/d/x/edit", "https://docs.google.com.malo.com/spreadsheets/d/x/edit", buena + "\njavascript:alert(1)"]
+    .forEach((texto) => assert.equal(App.google.enlaceSeguro(texto), "", String(texto)));
+});
+
+test("la aplicación y el script de Google tienen las mismas columnas y versión", () => {
+  const gs = fs.readFileSync(path.join(raiz, "apps-script", "Codigo.gs"), "utf8");
+  const { COLUMNAS, VERSION, MAXIMO_POR_ENVIO } = vm.runInNewContext(gs + "\n;({ COLUMNAS, VERSION, MAXIMO_POR_ENVIO })");
+  App.columnas.forEach((columna) => {
+    const enGoogle = COLUMNAS.find((c) => c.clave === columna.clave);
+    assert.ok(enGoogle, columna.clave);
+    assert.equal(enGoogle.titulo, columna.enHoja || columna.titulo, columna.clave);
+    assert.equal(enGoogle.tipo, columna.tipo, columna.clave);
+    assert.equal(Boolean(enGoogle.obligatorio), Boolean(columna.obligatorio), columna.clave);
+    if (columna.tipo === "texto") assert.equal(enGoogle.maximo, columna.maximo, columna.clave);
+  });
+  assert.equal(VERSION, App.ajustes.version);
+  assert.ok(App.ajustes.productosPorEnvio <= MAXIMO_POR_ENVIO);
+});
+
+test("index.html carga todos los archivos y solo archivos que existen", () => {
+  const html = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
+  const citados = [...html.matchAll(/(?:src|href)="((?:js|css|img|apps-script)\/[^"]+)"/g)].map((m) => m[1]);
+  citados.forEach((archivo) => assert.ok(fs.existsSync(path.join(raiz, archivo)), archivo));
+  const enDisco = fs.readdirSync(path.join(raiz, "js"), { recursive: true }).filter((f) => f.endsWith(".js")).map((f) => "js/" + f.replace(/\\/g, "/"));
+  enDisco.forEach((archivo) => assert.ok(citados.includes(archivo), archivo));
+  assert.ok(!/<style|<script>|\sstyle=|\son[a-z]+=/.test(html), "el HTML no lleva CSS ni JS adentro");
+});
+
+test("cada #id que busca el código existe en index.html", () => {
+  const html = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  const carpeta = path.join(raiz, "js");
+  const buscados = fs.readdirSync(carpeta, { recursive: true }).filter((f) => f.endsWith(".js")).flatMap((archivo) => {
+    const codigo = fs.readFileSync(path.join(carpeta, archivo), "utf8");
+    return [
+      ...codigo.matchAll(/\b(?:buscar|querySelector(?:All)?)\(\s*["']#([\w-]+)/g),
+      ...codigo.matchAll(/getElementById\(\s*["']([\w-]+)["']/g)
+    ].map((m) => [archivo, m[1]]);
+  });
+  assert.ok(buscados.length > 40, "se encontraron " + buscados.length);
+  buscados.forEach(([archivo, id]) => assert.ok(ids.has(id), archivo + " busca #" + id));
+});

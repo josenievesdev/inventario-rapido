@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#2a1533">
+  <title>Inventario</title>
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/estructura.css">
+  <link rel="stylesheet" href="css/tabla.css">
+  <link rel="stylesheet" href="css/avisos.css">
+  <link rel="stylesheet" href="css/dialogos.css">
+  <link rel="stylesheet" href="css/siigo.css">
+  <link rel="stylesheet" href="css/movil.css">
+</head>
+<body>
+  <svg class="iconos" aria-hidden="true" width="0" height="0">
+    <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-caja" viewBox="0 0 24 24"><path d="M20.5 8 12 3.5 3.5 8v8l8.500 4.500 8.500-4.500V8Z"/><path d="m3.500 8 8.500 4.500L20.500 8M12 12.500v8"/></symbol>
+    <symbol id="i-lleno" viewBox="0 0 24 24"><path d="m12 3.500-9 4.700 9 4.700 9-4.700-9-4.700Z"/><path d="m3 12.300 9 4.700 9-4.700M3 16.300 12 21l9-4.700"/></symbol>
+    <symbol id="i-vacio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6.200 17.800 11.600-11.600"/></symbol>
+    <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.500 8.500"/><path d="M18.500 14v4.500a1.500 1.500 0 0 1-1.500 1.500H5.500A1.500 1.500 0 0 1 4 18.500V7a1.500 1.500 0 0 1 1.500-1.500H10"/></symbol>
+    <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11.500M6.800 10.800 12 16l5.200-5.200M5 20h14"/></symbol>
+    <symbol id="i-conexion" viewBox="0 0 24 24"><path d="M10 13.500a4.200 4.200 0 0 0 6.300.4l2.800-2.800a4.200 4.200 0 0 0-6-6l-1.400 1.400"/><path d="M14 10.500a4.200 4.200 0 0 0-6.300-.4l-2.800 2.800a4.200 4.200 0 0 0 6 6l1.400-1.400"/></symbol>
+    <symbol id="i-teclado" viewBox="0 0 24 24"><rect x="2.500" y="6" width="19" height="12" rx="2.500"/><path d="M6.500 10h.01M10.200 10h.01M13.800 10h.01M17.500 10h.01M8 14h8"/></symbol>
+    <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.9 12.500h9.200L17.500 7M10.200 11v4.500M13.800 11v4.500"/></symbol>
+    <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.800 4.300 4.200L19 7.500"/></symbol>
+    <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V6M6.500 11.500 12 6l5.500 5.500"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.800"/><path d="M12 7.800v5M12 16.200h.01"/></symbol>
+    <symbol id="i-fuera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.800"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-local" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
+    <symbol id="i-libro" viewBox="0 0 24 24"><path d="M12 6.800c-1.600-1.300-4-2-7.500-2v12.900c3.500 0 5.900.7 7.500 2 1.600-1.300 4-2 7.500-2V4.800c-3.500 0-5.900.7-7.500 2Z"/><path d="M12 6.800v12.900"/></symbol>
+  </svg>
+
+  <p id="sin-carga">No se pudo abrir. Copia la carpeta completa, descomprímela si viene en ZIP y abre index.html con Chrome o Edge.</p>
+
+  <div id="app" class="app" hidden>
+    <aside class="lateral" aria-label="Resumen y opciones">
+      <div class="marca">
+        <img src="img/icono.svg" alt="" width="38" height="38">
+        <div class="marca-texto">
+          <h1>Inventario</h1>
+          <p id="nombre-hoja"></p>
+        </div>
+      </div>
+
+      <dl class="cifras">
+        <div><dt>Unidades</dt><dd id="res-unidades">0</dd></div>
+        <div><dt>Valor de compra</dt><dd id="res-valor">$0</dd></div>
+      </dl>
+
+      <div class="filtros" role="group" aria-label="Filtrar">
+        <button type="button" data-filtro="todos" title="Productos"><svg><use href="#i-caja"/></svg><span>Productos</span><b id="res-productos">0</b></button>
+        <button type="button" data-filtro="conStock" title="Con stock"><svg><use href="#i-lleno"/></svg><span>Con stock</span><b>0</b></button>
+        <button type="button" data-filtro="sinStock" title="En cero"><svg><use href="#i-vacio"/></svg><span>En cero</span><b id="res-cero">0</b></button>
+      </div>
+      <div class="filtros vistas">
+        <button id="ver-siigo" type="button" title="Catálogo de Siigo (F2)" aria-pressed="false"><svg><use href="#i-libro"/></svg><span>Siigo</span><b id="res-siigo"></b></button>
+      </div>
+
+      <div class="herramientas">
+        <a id="ver-hoja" target="_blank" rel="noopener noreferrer" title="Ver hoja" hidden><svg><use href="#i-hoja"/></svg><span>Ver hoja</span></a>
+        <button id="descargar" type="button" title="Descargar CSV"><svg><use href="#i-bajar"/></svg><span>Descargar CSV</span></button>
+        <button id="conexion" type="button" title="Conexión"><svg><use href="#i-conexion"/></svg><span>Conexión</span></button>
+        <button id="atajos" type="button" title="Atajos (F1)"><svg><use href="#i-teclado"/></svg><span>Atajos</span></button>
+      </div>
+    </aside>
+
+    <main class="trabajo">
+      <header class="cabecera">
+        <div id="buscador-inventario" class="buscador">
+          <svg aria-hidden="true"><use href="#i-buscar"/></svg>
+          <input id="buscar" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar producto para contar" aria-label="Buscar en el catálogo descargado de Siigo por nombre, código, referencia o código de barras">
+          <kbd aria-hidden="true">Ctrl F</kbd>
+        </div>
+        <div id="buscador-siigo" class="buscador" hidden>
+          <svg aria-hidden="true"><use href="#i-buscar"/></svg>
+          <input id="siigo-buscar" type="search" role="combobox" aria-expanded="true" aria-controls="siigo-resultados" aria-autocomplete="list"
+            autocomplete="off" spellcheck="false" placeholder="Buscar en Siigo" aria-label="Buscar en Siigo por nombre, código o referencia de la caja">
+          <kbd aria-hidden="true">Ctrl F</kbd>
+        </div>
+        <span id="conteo" class="conteo" aria-live="polite"></span>
+        <button id="boton-google" class="google" type="button"><span class="punto" aria-hidden="true"></span><span id="texto-google"></span></button>
+      </header>
+
+      <div id="avisos" class="avisos"></div>
+
+      <section id="lienzo" class="lienzo" aria-label="Conteo físico de productos">
+        <div class="hoja">
+          <table id="tabla" class="tabla">
+            <colgroup id="anchos"></colgroup>
+            <thead>
+              <tr id="titulos" class="titulos"></tr>
+              <tr id="captura" class="captura"></tr>
+            </thead>
+            <tbody id="filas"></tbody>
+          </table>
+          <div id="vacio" class="vacio" hidden><svg aria-hidden="true"><use href="#i-caja"/></svg><span></span></div>
+          <p id="mas" class="mas" hidden><button class="boton" type="button">Mostrar más</button></p>
+        </div>
+      </section>
+
+      <section id="vista-siigo" class="vista-siigo" aria-labelledby="siigo-titulo" hidden>
+        <header class="siigo-barra">
+          <div class="siigo-rotulo">
+            <h2 id="siigo-titulo">Catálogo de Siigo <span class="siigo-solo" title="Desde aquí no se cambia nada en Siigo"><svg aria-hidden="true"><use href="#i-candado"/></svg>Solo consulta</span></h2>
+            <p id="siigo-estado" class="siigo-estado" role="status"></p>
+          </div>
+          <a id="siigo-hoja" class="boton" target="_blank" rel="noopener noreferrer" hidden>Ver en la hoja</a>
+          <button id="siigo-actualizar" class="boton principal" type="button">Actualizar desde Siigo</button>
+        </header>
+        <div class="siigo-lista" data-bodegas="0" data-vacia>
+          <div id="siigo-titulos" class="siigo-fila" aria-hidden="true"></div>
+          <ul id="siigo-resultados" role="listbox" aria-label="Productos de Siigo"></ul>
+          <p id="siigo-cuenta" class="siigo-cuenta" aria-live="polite"></p>
+        </div>
+        <section id="siigo-detalle" class="siigo-detalle" aria-label="Producto elegido" data-vacio></section>
+      </section>
+    </main>
+  </div>
+
+  <div id="mensaje" role="status" aria-live="polite"></div>
+
+  <dialog id="dialogo-borrar" class="dialogo" aria-labelledby="borrar-titulo">
+    <h2 id="borrar-titulo">¿Borrar producto?</h2>
+    <p id="borrar-texto" class="ficha"></p>
+    <div class="acciones">
+      <button class="boton" type="button" data-respuesta="no">Cancelar</button>
+      <button class="boton peligro" type="button" data-respuesta="si">Borrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-conexion" class="dialogo ancho" aria-labelledby="conexion-titulo">
+    <header>
+      <h2 id="conexion-titulo">Google Sheets</h2>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
+    </header>
+    <p id="conexion-actual" class="ficha" hidden></p>
+    <form id="formulario-conexion" novalidate>
+      <label for="url">URL de la aplicación web</label>
+      <input id="url" class="campo" type="url" autocomplete="off" spellcheck="false" aria-describedby="url-error" placeholder="https://script.google.com/macros/s/…/exec">
+      <p id="url-error" class="error" role="alert"></p>
+      <p class="privado"><svg aria-hidden="true"><use href="#i-candado"/></svg>Da acceso a tu inventario: no la compartas.</p>
+      <details id="ayuda-url">
+        <summary>Cómo obtenerla</summary>
+        <ol>
+          <li>En tu hoja: <b>Extensiones → Apps Script</b></li>
+          <li>Pega <a href="apps-script/Codigo.gs" target="_blank" rel="noopener">este código</a>, guarda y ejecuta <b>instalar</b></li>
+          <li><b>Implementar → Nueva implementación → Aplicación web</b><br>Ejecutar como <b>Yo</b>. Acceso: <b>Cualquier usuario</b></li>
+          <li>Copia la URL que termina en <b>/exec</b> (la de <b>/edit</b> no sirve)</li>
+        </ol>
+      </details>
+      <div class="acciones">
+        <button id="desconectar" class="boton texto" type="button">Desconectar</button>
+        <button id="conectar" class="boton principal" type="submit">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="atajos-titulo">
+    <header>
+      <h2 id="atajos-titulo" tabindex="-1">Atajos</h2>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
+    </header>
+    <dl class="teclas">
+      <div><dt><kbd>Enter</kbd> <kbd>Tab</kbd></dt><dd>Siguiente casilla</dd></div>
+      <div><dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Casilla anterior</dd></div>
+      <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Otra fila</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>Guardar</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>D</kbd></dt><dd>Repetir el anterior</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>Supr</kbd></dt><dd>Borrar fila</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>F</kbd></dt><dd>Buscar un producto del catálogo de Siigo</dd></div>
+      <div><dt><kbd>F2</kbd></dt><dd>Siigo o volver al conteo</dd></div>
+      <div><dt><kbd>Alt</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Filtros</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Sincronizar</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Volver a la fila nueva</dd></div>
+    </dl>
+  </dialog>
+
+  <!-- Orden: configuración, lógica, datos, Google, pantalla, inicio -->
+  <script src="js/configuracion/columnas.js"></script>
+  <script src="js/configuracion/ajustes.js"></script>
+  <script src="js/nucleo/eventos.js"></script>
+  <script src="js/nucleo/textos.js"></script>
+  <script src="js/nucleo/numeros.js"></script>
+  <script src="js/nucleo/productos.js"></script>
+  <script src="js/nucleo/consultas.js"></script>
+  <script src="js/nucleo/fusion.js"></script>
+  <script src="js/nucleo/csv.js"></script>
+  <script src="js/nucleo/catalogo.js"></script>
+  <script src="js/datos/respaldo.js"></script>
+  <script src="js/datos/almacen.js"></script>
+  <script src="js/datos/inventario.js"></script>
+  <script src="js/datos/copia-siigo.js"></script>
+  <script src="js/google/conexion.js"></script>
+  <script src="js/google/sincronizador.js"></script>
+  <script src="js/google/siigo.js"></script>
+  <script src="js/pantalla/dom.js"></script>
+  <script src="js/pantalla/mensajes.js"></script>
+  <script src="js/pantalla/celdas.js"></script>
+  <script src="js/pantalla/vistas.js"></script>
+  <script src="js/pantalla/filtros.js"></script>
+  <script src="js/pantalla/frente.js"></script>
+  <script src="js/pantalla/tabla.js"></script>
+  <script src="js/pantalla/captura.js"></script>
+  <script src="js/pantalla/sugerencias.js"></script>
+  <script src="js/pantalla/dialogos.js"></script>
+  <script src="js/pantalla/siigo.js"></script>
+  <script src="js/pantalla/teclado.js"></script>
+  <script src="js/pantalla/encabezado.js"></script>
+  <script src="js/pantalla/descarga.js"></script>
+  <script src="js/inicio.js"></script>
+</body>
+</html>

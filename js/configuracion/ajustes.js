@@ -1,0 +1,21 @@
+/* Valores que se pueden cambiar sin tocar el resto del código. */
+(function (App) {
+  "use strict";
+
+  App.ajustes = {
+    version: 1,                   // debe coincidir con VERSION en apps-script/Codigo.gs
+    sonidoDeError: true,          // pitido corto cuando una casilla está mal
+    filasPorPagina: 200,          // filas que se dibujan; las demás aparecen al bajar
+    esperaParaSubir: 300,         // milisegundos entre guardar una fila y enviarla
+    productosPorEnvio: 100,
+    tiempoMaximo: 45000,          // milisegundos que se espera la respuesta de Google
+    reintentos: [5, 15, 30, 60],  // segundos entre intentos cuando algo falla
+    releerDespuesDe: 120,         // segundos; al volver a la ventana se lee la hoja otra vez
+    borradosParaPreguntar: 3,     // datos vacíos de una columna en la hoja para preguntar antes de aceptarlos
+    esperaRespaldo: 8000,         // milisegundos que se espera al segundo guardado al abrir
+    esperaBorrador: 400,          // milisegundos entre escrituras de la fila a medias
+    tiempoSiigo: 390000,          // milisegundos que se espera a que la hoja descargue de Siigo (Google la corta a los 6 minutos)
+    revisarSiigoCada: 300,        // segundos; al abrir Siigo (F2) se pregunta a la hoja si tiene un catálogo más nuevo
+    filasSiigo: 100               // productos que se dibujan de una vez en la ventana de Siigo; los demás aparecen al bajar
+  };
+})(globalThis.App = globalThis.App || {});

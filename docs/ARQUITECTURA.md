@@ -1,0 +1,188 @@
+# Arquitectura
+
+## Qué resuelve
+
+Digitar un conteo físico muy rápido, sin mouse, y que quede en Google Sheets como una tabla limpia para Power BI. No maneja ventas, compras ni facturas.
+
+También trae una copia del catálogo de Siigo a la pestaña «Siigo» y la muestra en la aplicación, en su propia vista (F2). **A Siigo solo se le lee.**
+
+## Decisiones
+
+| Decisión | Por qué |
+|---|---|
+| HTML, CSS y JavaScript sin instalar nada | Se copia la carpeta a otra laptop y abre con doble clic |
+| Scripts normales en archivos separados, no módulos `import` | El navegador bloquea los módulos al abrir con doble clic (probado en Chrome y Edge) |
+| Google Sheets es la base de datos; el navegador es una copia de trabajo | Se escribe sin esperar a internet y nada se pierde si falla |
+| Se sube por fila terminada, no por letra | En la hoja nunca hay filas a medias |
+| Cada producto en su propia clave del navegador | Guardar una fila tarda lo mismo con 10 que con 5.000 |
+| Guardado doble: localStorage y, al instante en disco, IndexedDB | El navegador escribe localStorage por tandas: en un apagón se perdía hasta casi un minuto (medido) |
+| Cada dato lleva un sello que siempre crece | Al abrir gana la copia más nueva, aunque el reloj del equipo se atrase |
+| El script busca las columnas por título | Se pueden mover o agregar columnas en la hoja |
+| Si una columna conocida desaparece, el script se detiene | Crear otra vacía partía los datos en dos y dejaba la aplicación sin los que tenía |
+| «Inventario» de primera y «Eliminados» solo si hace falta | Antes nacían dos tablas iguales y Google mostraba la vacía: parecía que nada subía |
+| Cada respuesta trae el enlace a la pestaña | El botón «Ver hoja» lleva al lugar exacto |
+| A Siigo solo sale el token y consultas GET, por una sola puerta (`enviarASiigo`) | Un error podría tocar los más de 7.000 productos: cualquier otra petición se bloquea antes de salir, y una prueba lo comprueba |
+| La llave de Siigo vive en las Propiedades del script | No pasa por la aplicación, la hoja ni la URL `/exec`; si Siigo la repite en un error, se tapa |
+| La descarga completa se arma en memoria y se escribe de una vez | Si Siigo falla a mitad o cambia mientras se descarga, la pestaña anterior queda entera |
+| Unas 60 consultas por minuto, de 4 en 4, con reintentos a los 5, 15 y 30 s | Siigo permite 100 por minuto a toda la empresa y bloquea a quien falla mucho: queda espacio para lo demás |
+| Desde la aplicación: una descarga a la vez y una cada 10 minutos | Quien tenga la URL `/exec` no puede gastar el límite de Siigo |
+| La aplicación guarda su copia del catálogo en una base aparte (IndexedDB) | Pesa uno o dos megas; al abrir la aplicación o la vista de Siigo solo pregunta si la hoja tiene una más nueva |
+| Siigo es otra vista de la zona principal, no filas del inventario | El conteo exige stock contado y va a la pestaña Inventario; 7.000 productos de Siigo ahí mezclarían el catálogo con lo contado |
+
+## Capas
+
+```mermaid
+flowchart TD
+  P["pantalla: lo que se ve y las teclas"] --> D["datos: inventario en memoria y guardado local"]
+  P --> G["google: envío y sincronización"]
+  G --> D
+  D --> N["nucleo: reglas, sin pantalla ni internet"]
+  P --> N
+  N --> C["configuracion: columnas y ajustes"]
+  G -->|"POST /exec"| S["apps-script/Codigo.gs"]
+  S --> H[("Google Sheets")]
+  S -->|"token y GET, solo lectura"| SI["API de Siigo"]
+  H --> B["Power BI"]
+```
+
+```
+inventario-rapido/
+├─ index.html              solo estructura
+├─ css/
+│  ├─ base.css             colores, letra, botones
+│  ├─ estructura.css       panel lateral y zona de trabajo
+│  ├─ tabla.css            fila nueva y filas guardadas
+│  ├─ avisos.css           mensajes, globo de error y avisos
+│  ├─ dialogos.css         ventanas
+│  ├─ siigo.css            vista de Siigo (F2)
+│  └─ movil.css            celular y tableta
+├─ js/
+│  ├─ configuracion/
+│  │  ├─ columnas.js       las casillas, en orden
+│  │  └─ ajustes.js        tiempos y opciones
+│  ├─ nucleo/
+│  │  ├─ numeros.js        1.500 y 12,5
+│  │  ├─ textos.js         limpiar y comparar
+│  │  ├─ productos.js      código y validación
+│  │  ├─ consultas.js      buscar, filtrar, resumir
+│  │  ├─ fusion.js         juntar lo de aquí con lo de la hoja
+│  │  ├─ csv.js            respaldo
+│  │  ├─ catalogo.js       catálogo de Siigo: armarlo y buscar en él
+│  │  └─ eventos.js        avisos entre módulos
+│  ├─ datos/
+│  │  ├─ almacen.js        guardado en el navegador y unión de las dos copias
+│  │  ├─ respaldo.js       segunda copia, a prueba de apagones
+│  │  ├─ inventario.js     único lugar que cambia productos
+│  │  └─ copia-siigo.js    la copia del catálogo de Siigo en este equipo
+│  ├─ google/
+│  │  ├─ conexion.js       una petición a Apps Script
+│  │  ├─ sincronizador.js  cuándo subir, leer y reintentar
+│  │  └─ siigo.js          traer el catálogo de la hoja y pedir que se actualice
+│  ├─ pantalla/
+│  │  ├─ captura.js        la fila nueva
+│  │  ├─ tabla.js          las filas guardadas
+│  │  ├─ teclado.js        Enter, Tab, flechas y atajos
+│  │  ├─ celdas.js         las casillas
+│  │  ├─ filtros.js        búsqueda y filtros
+│  │  ├─ encabezado.js     cifras, estado de Google y avisos
+│  │  ├─ mensajes.js       mensajes, globo de error y sonido
+│  │  ├─ dialogos.js       borrar, conexión y atajos
+│  │  ├─ vistas.js         qué muestra la zona principal: el conteo o Siigo
+│  │  ├─ siigo.js          vista de Siigo: todo el catálogo, buscar y ver un producto
+│  │  ├─ descarga.js       botón del CSV
+│  │  └─ dom.js            crear y buscar elementos
+│  └─ inicio.js            une todo
+├─ apps-script/Codigo.gs   lo único que se pega en Google
+├─ pruebas/                node --test (con una hoja y un Siigo simulados)
+└─ docs/
+```
+
+## La tabla en Google Sheets
+
+| Columna | Tipo | Nota |
+|---|---|---|
+| Código | texto | 0000, 0001… no se reutiliza |
+| Producto | texto | obligatorio |
+| SKU | texto | conserva los ceros; no se repite en la aplicación |
+| Precio compra | número | vacío si no se sabe |
+| Precio venta | número | vacío si no se sabe |
+| Stock contado | entero | obligatorio, puede ser 0 |
+| Fecha registro | fecha y hora | |
+| Última actualización | fecha y hora | |
+| ID | texto | identifica la fila; queda oculta |
+
+## La pestaña Siigo
+
+Copia del catálogo, solo para consultar: se reemplaza completa en cada actualización. Un producto por fila, ordenado por código.
+
+| Columna | Tipo | De Siigo |
+|---|---|---|
+| Código | texto | `code` |
+| Producto | texto | `name` |
+| Referencia | texto | `reference`: el código que trae la caja |
+| Código de barras | texto | `additional_fields.barcode` |
+| Grupo | texto | `account_group.name` |
+| Tipo | texto | `type`: Producto, Servicio o Bien de consumo |
+| Unidad | texto | `unit_label` |
+| Activo / Controla inventario | Sí o No | `active` / `stock_control` |
+| Disponible | número | `available_quantity` |
+| Bodega … | número | una columna por bodega (`warehouses`); vacía si Siigo no la trae para ese producto |
+| Precio de venta 1, 2… | número | una columna por lista de precios; «(USD)» si no es en pesos |
+| Precio incluye IVA | Sí o No | `tax_included` |
+| Impuestos | texto | `taxes[].name` |
+| Marca / Modelo | texto | `additional_fields.brand` / `model` |
+| Creado / Última modificación | fecha y hora | `metadata.created` / `last_updated` |
+| ID Siigo | texto | `id` |
+
+Una bodega o lista nueva en Siigo aparece como columna nueva en la siguiente actualización. Lo que se escriba a mano en esta pestaña se pierde al actualizar. Si ya había una pestaña «Siigo» con otros datos, el script no la toca y pide cambiarle el nombre.
+
+## Cómo se actualiza Siigo
+
+1. Lo pide el menú de la hoja (**Siigo → Actualizar ahora**), un activador diario o el botón de la aplicación.
+2. El script pide el token (se guarda hasta 6 horas), las bodegas y las páginas de 100 productos. Si Siigo pide ir más despacio o falla un momento, espera y reintenta.
+3. Si al final no llegaron todos los productos que Siigo dijo, o pasan 4 minutos, se detiene sin escribir nada.
+4. Con todo en memoria, toma el candado de la hoja (el mismo de los guardados) y escribe la pestaña de una vez.
+5. La aplicación pide la pestaña con la fecha de su copia: si es la misma, la respuesta es corta; si no, llega el catálogo completo y se guarda en el equipo.
+
+## Cómo se sincroniza
+
+1. Al guardar una fila queda `pendiente` y 0,3 segundos después se envía. Si llegan más, van juntas.
+2. El script la ubica por **ID**: si existe, escribe solo las casillas que cambiaron; si no, la agrega al final. Repetir un envío no duplica.
+3. Si el código ya es de otro producto (otro equipo sin internet), el script asigna el siguiente y la aplicación avisa.
+4. Solo se marca ✓ cuando Google lo confirma. Si falla, se reintenta a los 5, 15, 30 y 60 segundos.
+5. La hoja se lee al abrir, con `Ctrl+S` y al volver a la ventana después de 2 minutos.
+
+| Pasa esto | Se hace esto |
+|---|---|
+| Cambió en la hoja y aquí no | Se toma lo de la hoja |
+| Cambiaron casillas distintas en los dos lados | Se conservan las dos |
+| Cambió la misma casilla en los dos lados | Gana la aplicación |
+| Se escribió una fila a mano en la hoja | Recibe código, ID y fecha |
+| Se copió y pegó una fila en la hoja | La copia se vuelve otro producto |
+| Se borró una fila a mano en la hoja | Se pregunta: subir de nuevo o quitar |
+| Se borró en la aplicación | Pasa a la pestaña Eliminados, que se crea con el primer borrado |
+| Hay algo mal escrito en la hoja | Se avisa la fila y el motivo; se puede poner lo de aquí con un botón |
+| Llegan vacíos 3 o más datos de una columna (o toda) y aquí están | Se pregunta: restaurarlos o aceptarlo |
+| Se vació el código de una fila | No se inventa otro: la aplicación devuelve el que tenía |
+| Se borró o renombró una columna de la aplicación | Se detiene y dice cuál; al devolverla sigue |
+
+## Diseño
+
+- **Color:** berenjena (`--marca`) para la estructura, pistacho (`--pistacho`) solo para señalar dónde se está. Verde, ámbar y vino se reservan para estados. Todos los pares cumplen contraste AA.
+- **Letra:** Segoe UI para leer; Bahnschrift (tipo DIN, incluida en Windows) para cifras, códigos y títulos.
+- **Texto mínimo:** los estados son iconos con su nombre al pasar el mouse; los errores salen en la casilla.
+- **Sin desplazamiento de página:** solo se mueve la lista. En pantallas bajas el panel se aprieta; bajo 1180 px se angosta y bajo 940 px pasa arriba.
+
+Los colores están al inicio de `css/base.css`.
+
+## Agregar una columna
+
+Ejemplo: categoría.
+
+1. En `js/configuracion/columnas.js`: `{ clave: "categoria", titulo: "Categoría", tipo: "texto", maximo: 60 }`, en la posición donde quieras escribirla.
+2. En `COLUMNAS` de `apps-script/Codigo.gs`: la misma `clave`, `titulo`, `tipo` y `maximo`.
+3. En Apps Script pega el archivo y publica una **nueva versión**. La columna se crea sola en la hoja.
+
+`node --test` avisa si los dos lados no coinciden. Si olvidas el paso 3, la aplicación lo dice y no pierde lo escrito.
+
+Si en la hoja ya tienes una columna con ese título, se usa esa.

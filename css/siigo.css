@@ -1,0 +1,143 @@
+/* Vista de Siigo (F2 o «Siigo» en el panel): el catálogo en la zona principal, en una tarjeta como la del inventario. */
+.vista-siigo {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 360px); grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0; overflow: hidden; border: 1px solid var(--linea); border-radius: 18px; background: var(--papel); box-shadow: var(--sombra);
+}
+
+/* ---------- Barra: qué es, de cuándo es la copia y actualizar ---------- */
+.siigo-barra { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 13px 16px 13px 22px; border-bottom: 1px solid var(--linea); }
+.siigo-rotulo { flex: 1 1 auto; min-width: 0; margin-right: 6px; }
+.siigo-rotulo h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font: 600 19px/1.25 var(--cifra); }
+.siigo-solo {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px 1px 8px; border-radius: 20px;
+  background: var(--lienzo); color: var(--tinta-2); font: 600 12px/1.6 var(--letra);
+}
+.siigo-solo svg { width: 14px; height: 14px; }
+
+.siigo-estado { margin-top: 3px; color: var(--tinta-2); font-size: 13.5px; }
+.siigo-estado[data-tipo="bien"] { color: var(--bien); }
+.siigo-estado[data-tipo="ojo"] { color: var(--ojo); }
+.siigo-estado[data-tipo="mal"] { color: var(--mal); font-weight: 550; }
+.siigo-estado[data-tipo="activo"]::before {
+  content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; vertical-align: -1px;
+  border: 2px solid var(--linea-2); border-top-color: var(--marca); border-radius: 50%; animation: giro .8s linear infinite;
+}
+
+.siigo-barra .boton { display: inline-flex; align-items: center; flex: none; }
+.siigo-barra a.boton { color: var(--marca-viva); text-decoration: none; }
+.siigo-barra .boton[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.siigo-barra .boton.principal[aria-disabled="true"]:hover { border-color: var(--marca); background: var(--marca); }
+
+/* ---------- Lista ---------- */
+.siigo-lista {
+  --columnas: 76px minmax(0, 1fr) 120px 84px 96px;
+  container-type: inline-size; /* las columnas se acomodan al ancho de la lista, no al de la ventana */
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0;
+}
+.siigo-lista > * { grid-column: 1; } /* sin esto, el aviso de «nada coincide» abriría otra columna */
+.siigo-lista[data-bodegas="1"] { --columnas: 76px minmax(0, 1fr) 120px 84px 68px 96px; }
+.siigo-lista[data-bodegas="2"] { --columnas: 76px minmax(0, 1fr) 120px 84px 68px 68px 96px; }
+.siigo-lista[data-bodegas="3"] { --columnas: 76px minmax(0, 1fr) 120px 84px 68px 68px 68px 96px; }
+
+.siigo-fila { display: grid; grid-template-columns: var(--columnas); align-items: center; gap: 14px; padding: 0 18px 0 22px; }
+.siigo-fila > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.siigo-fila > .c-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; }
+.siigo-fila > .c-numero { text-align: right; font-family: var(--cifra); font-variant-numeric: tabular-nums; }
+.siigo-fila > .c-codigo, .siigo-fila > .c-referencia { color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.siigo-fila.inactivo { color: var(--tinta-3); }
+.siigo-fila small {
+  display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 6px; background: var(--linea);
+  color: var(--tinta-2); font-size: 11.5px; font-weight: 600; line-height: 1.6;
+}
+
+/* Los títulos, como los de la tabla del inventario. */
+#siigo-titulos {
+  grid-row: 1; height: 36px; padding-top: 2px; padding-right: 32px; /* 18 + los 14 de la barra de desplazamiento de la lista */
+  border-bottom: 1px solid var(--linea); background: var(--hundido); color: var(--tinta-3); font: 600 13px/1 var(--cifra); letter-spacing: .25px;
+}
+#siigo-titulos > span { color: inherit; line-height: 1.2; }
+
+/* El espacio de la barra siempre está, haya o no que desplazar: así los títulos quedan sobre su columna. */
+#siigo-resultados { grid-row: 2; min-height: 0; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; list-style: none; }
+#siigo-resultados::-webkit-scrollbar, .siigo-detalle::-webkit-scrollbar { width: 14px; }
+#siigo-resultados::-webkit-scrollbar-thumb, .siigo-detalle::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 8px; background: #cbbfd1 content-box; min-height: 48px; }
+#siigo-resultados::-webkit-scrollbar-thumb:hover, .siigo-detalle::-webkit-scrollbar-thumb:hover { background-color: #a998b2; }
+#siigo-resultados .siigo-fila { min-height: 46px; padding-block: 5px; border-bottom: 1px solid var(--linea); cursor: pointer; }
+#siigo-resultados .c-nombre { font-weight: 550; }
+#siigo-resultados .c-disponible { font-size: 15.5px; font-weight: 600; }
+#siigo-resultados .siigo-fila:hover { background: #fbf9fc; }
+#siigo-resultados [aria-selected="true"], #siigo-resultados [aria-selected="true"]:hover { background: var(--pistacho-suave); box-shadow: inset 4px 0 0 var(--marca-viva); }
+
+.siigo-cuenta { grid-row: 3; padding: 9px 22px; border-top: 1px solid var(--linea); color: var(--tinta-2); font-size: 13px; }
+.siigo-cuenta:empty { padding: 0; border: 0; }
+/* Sin resultados: el aviso va en medio de la lista. */
+.siigo-lista[data-vacia] #siigo-titulos { visibility: hidden; }
+.siigo-lista[data-vacia] .siigo-cuenta {
+  grid-row: 2; align-self: center; justify-self: center; max-width: 380px; padding: 0 20px; border: 0;
+  color: var(--tinta-3); text-align: center; font-size: 14.5px;
+}
+
+/* Lista angosta: las bodegas se ven en el detalle. */
+@container (max-width: 880px) {
+  .siigo-fila { --columnas: 76px minmax(0, 1fr) 120px 84px 96px; }
+  .siigo-fila > .c-bodega { display: none; }
+}
+/* Más angosta: cada producto en dos líneas. */
+@container (max-width: 600px) {
+  #siigo-titulos { display: none; }
+  .siigo-fila { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; }
+  #siigo-resultados .siigo-fila { padding: 8px 14px; }
+  .siigo-fila > .c-nombre { grid-area: 1 / 1 / 2 / 3; }
+  .siigo-fila > .c-disponible { grid-area: 1 / 3; }
+  .siigo-fila > .c-codigo, .siigo-fila > .c-referencia, .siigo-fila > .c-precio { grid-row: 2; color: var(--tinta-2); font-size: 13px; }
+}
+
+/* ---------- Detalle ---------- */
+.siigo-detalle { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; padding: 20px 22px; border-left: 1px solid var(--linea); background: var(--hundido); }
+.siigo-detalle[data-vacio] { display: grid; place-items: center; color: var(--tinta-3); text-align: center; }
+.siigo-sin-eleccion { max-width: 220px; }
+.siigo-detalle h3 { margin: 0; font: 600 19px/1.25 var(--cifra); overflow-wrap: anywhere; }
+.siigo-claves { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--tinta-2); font-size: 13.5px; }
+.siigo-claves b { color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
+.siigo-detalle h4 {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 20px 0 4px;
+  color: var(--tinta-2); font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+}
+.siigo-detalle h4 small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: right; }
+.siigo-pares div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--linea-2); }
+.siigo-pares div:last-child { border-bottom: 0; }
+.siigo-pares dt { min-width: 0; color: var(--tinta-2); overflow-wrap: anywhere; }
+.siigo-pares dd { text-align: right; font-weight: 550; overflow-wrap: anywhere; }
+.siigo-pares.cantidades dd { font: 600 16px/1.25 var(--cifra); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.siigo-pares.cantidades div:first-child dd { font-size: 22px; }
+.siigo-pares.datos { margin-top: 20px; font-size: 13.5px; }
+
+/* ---------- Pantallas bajas ---------- */
+@media (max-height: 640px) {
+  .siigo-barra { padding-block: 8px; }
+  .siigo-rotulo h2 { font-size: 17px; }
+  #siigo-titulos { height: 32px; }
+  #siigo-resultados .siigo-fila { min-height: 41px; }
+}
+
+/* ---------- Celular: barra, lista y abajo el detalle ---------- */
+@media (max-width: 940px) {
+  .vista-siigo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; border-radius: 14px; }
+  .siigo-barra { flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px 14px; }
+  .siigo-rotulo { flex-basis: 100%; margin: 0; }
+  .siigo-rotulo h2 { font-size: 17px; }
+  .siigo-barra .boton { flex: 1 1 auto; justify-content: center; height: 44px; }
+  .siigo-detalle { grid-column: 1; grid-row: 3; max-height: 34dvh; padding: 14px 16px; border-left: 0; border-top: 1px solid var(--linea); }
+  .siigo-detalle[data-vacio] { display: none; }
+}
+
+/* Celular acostado: lista y detalle lado a lado. */
+@media (max-width: 940px) and (max-height: 520px) {
+  .vista-siigo { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); grid-template-rows: auto minmax(0, 1fr); }
+  .siigo-barra { flex-wrap: nowrap; padding: 6px 10px 6px 14px; }
+  .siigo-rotulo { flex-basis: auto; }
+  .siigo-solo { display: none; }
+  .siigo-barra .boton { flex: none; height: 38px; }
+  .siigo-detalle { grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 1px solid var(--linea); }
+  .siigo-detalle[data-vacio] { display: grid; }
+}

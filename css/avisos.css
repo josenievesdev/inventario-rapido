@@ -1,0 +1,29 @@
+/* Mensajes breves, globo de error y avisos que piden una decisión. */
+#mensaje { position: fixed; z-index: 20; max-width: min(520px, calc(100vw - 32px)); overflow-wrap: anywhere; pointer-events: none; }
+#mensaje:empty, #mensaje[data-tipo="mudo"] { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+#mensaje[data-tipo="bien"], #mensaje[data-tipo="nota"], #mensaje[data-tipo="error"] {
+  left: 50%; bottom: 34px; translate: -50% 0; padding: 12px 20px; border-radius: 14px;
+  background: var(--marca-oscura); color: #fff; font-weight: 500; box-shadow: 0 14px 40px rgba(42, 21, 51, .32); animation: subir .18s ease-out;
+}
+#mensaje[data-tipo="bien"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 11px; border-radius: 50%; background: var(--pistacho); vertical-align: 1px; }
+#mensaje[data-tipo="error"] { background: var(--mal); }
+@keyframes subir { from { opacity: 0; transform: translateY(8px); } }
+
+/* Pegado a la casilla que está mal */
+#mensaje[data-tipo="error"].globo { left: var(--x); top: var(--y); bottom: auto; translate: none; max-width: 340px; padding: 8px 13px; border-radius: 10px; font-size: 14px; }
+#mensaje.globo::after { content: ""; position: absolute; left: 20px; top: -5px; width: 12px; height: 12px; rotate: 45deg; border-radius: 2px; background: var(--mal); }
+#mensaje.globo.arriba::after { top: auto; bottom: -5px; }
+
+/* ---------- Avisos con decisión ---------- */
+.avisos { display: grid; }
+.cinta {
+  display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 8px 8px 8px 18px;
+  border-radius: 14px; overflow-wrap: anywhere; animation: subir .18s ease-out;
+}
+.cinta span { flex: 1 1 260px; font-weight: 500; }
+.cinta .boton { height: 36px; padding: 0 15px; border-color: transparent; border-radius: 10px; }
+.cinta .boton + .boton { background: transparent; color: inherit; }
+.cinta .boton + .boton:hover { background: rgba(255, 255, 255, .6); }
+.cinta.ojo { background: var(--ojo-suave); color: var(--ojo); }
+.cinta.mal { background: var(--mal-suave); color: var(--mal); }

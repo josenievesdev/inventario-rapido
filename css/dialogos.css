@@ -1,0 +1,41 @@
+/* Ventanas. */
+.dialogo {
+  width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 26px; overflow: auto;
+  border: 0; border-radius: 22px; color: var(--tinta); box-shadow: 0 30px 90px rgba(42, 21, 51, .38);
+}
+.dialogo.ancho { width: min(560px, calc(100vw - 24px)); }
+.dialogo::backdrop { background: rgba(42, 21, 51, .5); backdrop-filter: blur(3px); }
+.dialogo[open] { animation: abrir .16s ease-out; }
+@keyframes abrir { from { opacity: 0; transform: scale(.98) translateY(6px); } }
+.dialogo header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.dialogo h2 { font: 600 22px/1.2 var(--cifra); }
+.dialogo > h2 { margin-bottom: 16px; }
+.dialogo h2:focus { outline: 0; }
+.cerrar { display: grid; place-items: center; width: 40px; height: 40px; margin: -8px -8px -8px 0; border: 0; border-radius: 11px; background: none; color: var(--tinta-2); }
+.cerrar:hover { background: var(--lienzo); }
+
+.ficha { padding: 14px 16px; border-radius: 13px; background: var(--lienzo); font-weight: 550; overflow-wrap: anywhere; }
+.dialogo label { display: block; margin: 18px 0 7px; font-weight: 600; }
+.dialogo header + form label { margin-top: 0; }
+.campo { width: 100%; height: 50px; padding: 0 15px; border: 1px solid transparent; border-radius: 12px; background: #f1edf3; font-size: 15.5px; }
+.campo:focus { outline: 0; background: var(--papel); border-color: var(--marca); box-shadow: 0 0 0 4px var(--pistacho); }
+.error { margin-top: 8px; color: var(--mal); font-weight: 550; }
+.error:empty { display: none; }
+.privado { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--tinta-2); font-size: 13.5px; }
+.privado svg { width: 17px; height: 17px; }
+
+#ayuda-url { margin-top: 18px; border-top: 1px solid var(--linea); padding-top: 14px; }
+#ayuda-url summary { padding: 4px 0; border-radius: 6px; color: var(--marca-viva); font-weight: 600; cursor: pointer; }
+#ayuda-url ol { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 9px; }
+#ayuda-url li::marker { color: var(--marca-viva); font: 600 14px var(--cifra); }
+#ayuda-url a { color: var(--marca-viva); font-weight: 600; }
+
+.acciones { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.acciones .boton { height: 46px; min-width: 110px; }
+#desconectar { margin-right: auto; min-width: 0; }
+
+.teclas { display: grid; gap: 2px; }
+.teclas div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; border-bottom: 1px solid var(--linea); }
+.teclas div:last-child { border-bottom: 0; }
+.teclas dt { display: flex; gap: 5px; }
+.teclas dd { color: var(--tinta-2); text-align: right; }

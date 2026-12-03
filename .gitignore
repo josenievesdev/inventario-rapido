@@ -1,0 +1,17 @@
+# Datos locales de cada equipo (no se comparten)
+url.txt
+img/imagenes_api_key_siigo/
+
+# Cachés del sistema y del navegador
+node_modules/
+.next/
+dist/
+build/
+*.db
+*.db-journal
+.env
+*.local
+
+# Sistemas operativos
+.DS_Store
+Thumbs.db

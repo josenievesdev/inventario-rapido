@@ -1,0 +1,34 @@
+/* Copia de respaldo en CSV: una columna por dato, sin adornos. */
+(function (App) {
+  "use strict";
+
+  function celda(valor) {
+    return '"' + String(valor).replace(/"/g, '""') + '"';
+  }
+
+  function numero(valor) {
+    return valor === null ? "" : String(valor).replace(".", ",");
+  }
+
+  /** 2026-11-30 14:05:09, en la hora de este equipo. */
+  function fecha(iso) {
+    const f = new Date(iso);
+    if (!iso || Number.isNaN(f.getTime())) return "";
+    const dos = (n) => String(n).padStart(2, "0");
+    return f.getFullYear() + "-" + dos(f.getMonth() + 1) + "-" + dos(f.getDate()) + " " +
+      dos(f.getHours()) + ":" + dos(f.getMinutes()) + ":" + dos(f.getSeconds());
+  }
+
+  function crear(productos) {
+    const titulos = ["Código", ...App.columnas.map(({ titulo, enHoja }) => enHoja || titulo), "Fecha registro", "Última actualización"];
+    const lineas = productos.map((producto) => [
+      celda(producto.codigo),
+      ...App.columnas.map(({ clave, tipo }) => (tipo === "texto" ? celda(producto[clave]) : numero(producto[clave]))),
+      celda(fecha(producto.registrado)), celda(fecha(producto.actualizado))
+    ]);
+    // El primer carácter invisible hace que Excel reconozca las tildes.
+    return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
+  }
+
+  App.csv = { crear, fecha };
+})(globalThis.App = globalThis.App || {});
