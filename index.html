@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/tabla.css">
   <link rel="stylesheet" href="css/avisos.css">
   <link rel="stylesheet" href="css/dialogos.css">
+  <link rel="stylesheet" href="css/ficha.css">
   <link rel="stylesheet" href="css/siigo.css">
   <link rel="stylesheet" href="css/movil.css">
 </head>
@@ -32,6 +33,7 @@
     <symbol id="i-local" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/></symbol>
     <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
     <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
+    <symbol id="i-diferencia" viewBox="0 0 24 24"><path d="M12 4.500v6M9 7.500h6M9 16.500h6"/><rect x="3.500" y="3.500" width="17" height="17" rx="3"/></symbol>
     <symbol id="i-libro" viewBox="0 0 24 24"><path d="M12 6.800c-1.600-1.300-4-2-7.500-2v12.900c3.500 0 5.900.7 7.500 2 1.600-1.300 4-2 7.500-2V4.800c-3.500 0-5.900.7-7.500 2Z"/><path d="M12 6.800v12.900"/></symbol>
   </svg>
 
@@ -64,6 +66,7 @@
       <div class="herramientas">
         <a id="ver-hoja" target="_blank" rel="noopener noreferrer" title="Ver hoja" hidden><svg><use href="#i-hoja"/></svg><span>Ver hoja</span></a>
         <button id="descargar" type="button" title="Descargar CSV"><svg><use href="#i-bajar"/></svg><span>Descargar CSV</span></button>
+        <button id="descargar-diferencias" type="button" title="Diferencias con Siigo, para el contador (CSV)"><svg><use href="#i-diferencia"/></svg><span>Diferencias</span></button>
         <button id="conexion" type="button" title="Conexión"><svg><use href="#i-conexion"/></svg><span>Conexión</span></button>
         <button id="atajos" type="button" title="Atajos (F1)"><svg><use href="#i-teclado"/></svg><span>Atajos</span></button>
       </div>
@@ -89,19 +92,19 @@
       <div id="avisos" class="avisos"></div>
 
       <section id="lienzo" class="lienzo" aria-label="Conteo físico de productos">
-        <div class="hoja">
-          <table id="tabla" class="tabla">
-            <colgroup id="anchos"></colgroup>
-            <thead>
-              <tr id="titulos" class="titulos"></tr>
-              <tr id="captura" class="captura"></tr>
-            </thead>
-            <tbody id="filas"></tbody>
-          </table>
-          <div id="vacio" class="vacio" hidden><svg aria-hidden="true"><use href="#i-caja"/></svg><span></span></div>
-          <p id="mas" class="mas" hidden><button class="boton" type="button">Mostrar más</button></p>
-        </div>
+        <table id="tabla" class="tabla">
+          <colgroup id="anchos"></colgroup>
+          <thead>
+            <tr id="titulos" class="titulos"></tr>
+            <tr id="captura" class="captura"></tr>
+          </thead>
+          <tbody id="filas"></tbody>
+        </table>
+        <div id="vacio" class="vacio" hidden><svg aria-hidden="true"><use href="#i-caja"/></svg><span></span></div>
+        <p id="mas" class="mas" hidden><button class="boton" type="button">Mostrar más</button></p>
       </section>
+
+      <section id="ficha" class="ficha-producto" aria-label="Producto en el que estás" data-vacia></section>
 
       <section id="vista-siigo" class="vista-siigo" aria-labelledby="siigo-titulo" hidden>
         <header class="siigo-barra">
@@ -176,7 +179,7 @@
       <div><dt><kbd>F2</kbd></dt><dd>Siigo o volver al conteo</dd></div>
       <div><dt><kbd>Alt</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Filtros</dd></div>
       <div><dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Sincronizar</dd></div>
-      <div><dt><kbd>Esc</kbd></dt><dd>Volver a la fila nueva</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Volver al buscador</dd></div>
     </dl>
   </dialog>
 
@@ -191,6 +194,7 @@
   <script src="js/nucleo/fusion.js"></script>
   <script src="js/nucleo/csv.js"></script>
   <script src="js/nucleo/catalogo.js"></script>
+  <script src="js/nucleo/precios.js"></script>
   <script src="js/datos/respaldo.js"></script>
   <script src="js/datos/almacen.js"></script>
   <script src="js/datos/inventario.js"></script>
@@ -207,6 +211,7 @@
   <script src="js/pantalla/tabla.js"></script>
   <script src="js/pantalla/captura.js"></script>
   <script src="js/pantalla/sugerencias.js"></script>
+  <script src="js/pantalla/ficha.js"></script>
   <script src="js/pantalla/dialogos.js"></script>
   <script src="js/pantalla/siigo.js"></script>
   <script src="js/pantalla/teclado.js"></script>

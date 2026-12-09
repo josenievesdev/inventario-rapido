@@ -3,6 +3,7 @@
   "use strict";
 
   const { buscar, crear } = App.dom;
+  const emisor = App.crearEmisor(); // avisa cada vez que cambia lo escrito en la fila nueva
   let fila, codigo, celdas, frente;
   let repetido = null;      // producto que ya usa el SKU escrito
   let vaciarHasta = 0;      // plazo para el segundo Esc
@@ -10,7 +11,7 @@
   function montar() {
     fila = buscar("#captura");
     codigo = crear("span", { clase: "codigo" });
-    const pistas = { nombre: "Escribe el nombre", siigo: "Opcional", stock: "Cantidad" };
+    const pistas = { nombre: "Escribe el nombre", siigo: "Opcional" };
     celdas = App.columnas.map((columna) => App.celdas.nueva(columna, columna.titulo + ", producto nuevo", {
       placeholder: pistas[columna.clave]
     }));
@@ -41,6 +42,7 @@
     const texto = (clave) => App.celdas.enFila(fila, clave).value;
     const contado = App.numeros.leer(texto("stock"));
     App.frente.pintar(frente, texto("siigo").trim(), Number.isNaN(contado) ? null : contado);
+    emisor.emitir();
   }
 
   /** Pone estos datos en la fila nueva (por ejemplo, de una sugerencia de Siigo) y, si se dice, lleva el cursor a otra casilla. */
@@ -224,6 +226,6 @@
 
   App.captura = {
     montar, pintar, confirmar, guardar, escapar, repetirAnterior, irAlRepetido, hayRepetido, enfocar, contiene, llenar,
-    fila: () => fila
+    fila: () => fila, alCambiar: emisor.escuchar
   };
 })(globalThis.App = globalThis.App || {});

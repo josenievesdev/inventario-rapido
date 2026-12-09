@@ -8,7 +8,7 @@ const vm = require("vm");
 const raiz = path.join(__dirname, "..");
 const contexto = vm.createContext({ console, Intl, URL });
 ["configuracion/columnas", "configuracion/ajustes", "nucleo/eventos", "nucleo/textos", "nucleo/numeros", "nucleo/productos",
-  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "google/conexion"].forEach((archivo) => {
+  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "nucleo/precios", "google/conexion"].forEach((archivo) => {
   vm.runInContext(fs.readFileSync(path.join(raiz, "js", archivo + ".js"), "utf8"), contexto, { filename: archivo });
 });
 const App = vm.runInContext("App", contexto);
@@ -37,7 +37,10 @@ test("una fila se valida completa", () => {
   igual(buena, { valores: { ...vacias(), nombre: "Café molido", sku: "0012", precioCompra: 1500, precioVenta: null, stock: 0 }, errores: [] });
   const mala = App.productos.revisarFila({ nombre: "", sku: "=A1", precioCompra: "x", precioVenta: "7701234567890", stock: "" }, nada);
   igual(mala.errores.map((e) => e.clave), ["nombre", "sku", "precioCompra", "precioVenta", "stock"]);
-  igual(App.productos.revisarFila({ nombre: "a", sku: "", precioCompra: "", precioVenta: "", stock: "1,5" }, nada).errores.map((e) => e.clave), ["stock"]);
+  // Lo contado acepta decimales: el cable y el alambre se cuentan por metros.
+  const metros = App.productos.revisarFila({ nombre: "a", sku: "", precioCompra: "", precioVenta: "", stock: "28,5" }, nada);
+  igual([metros.errores, metros.valores.stock], [[], 28.5]);
+  igual(App.productos.revisarFila({ nombre: "a", sku: "", precioCompra: "", precioVenta: "", stock: "unos 5" }, nada).errores.map((e) => e.clave), ["stock"]);
   igual(App.productos.revisarFila({ nombre: "a", sku: "", precioCompra: "", precioVenta: "", stock: "7701234567890" }, nada).errores.map((e) => e.clave), ["stock"]);
 });
 
@@ -172,6 +175,68 @@ test("lo contado se compara con el stock de Siigo: diferencia = contado − Siig
   igual(ver("9999999", 3), ["falta", null, null]);        // ese código no está en la copia
   igual(ver("", 3), ["sin", null, null]);
   assert.equal(App.catalogo.porCodigo(catalogo, "0101543").nombre, "ALAMBRE 12 NEGRO");
+
+  // La columna «Diferencia» lo dice en palabras.
+  const dicho = (codigo, contado) => App.catalogo.describirDiferencia(App.catalogo.frenteASiigo(catalogo, codigo, contado));
+  igual(dicho("0101543", 30), { texto: "Sobran 1,5", tipo: "sobran" });
+  igual(dicho("0101543", 25), { texto: "Faltan 3,5", tipo: "faltan" });
+  igual(dicho("0101543", 28.5), { texto: "Cuadra ✓", tipo: "bien" });
+  igual(dicho("9999999", 3), { texto: "No está en Siigo", tipo: "fuera" });
+  [["0101543", null], ["0101544", 3], ["", 3]].forEach(([codigo, contado]) => igual(dicho(codigo, contado), { texto: "—", tipo: "nada" }));
+  const grande = App.catalogo.armar({ columnas, filas: [["1", "CABLE", 0.5]] });
+  igual(App.catalogo.describirDiferencia(App.catalogo.frenteASiigo(grande, "1", 1500)).texto, "Sobran 1.499,5");
+});
+
+test("las diferencias para el contador: solo lo que no cuadra, sumado por código Siigo", () => {
+  const columnas = [{ clave: "codigo", titulo: "Código" }, { clave: "nombre", titulo: "Producto" }, { clave: "referencia", titulo: "Ref" },
+    { clave: "disponible", titulo: "Disponible" }, { clave: "bodega:9", titulo: "Bodega CR 9", nombre: "CR 9" }, { clave: "bodega:10", titulo: "Bodega CR 11", nombre: "CR 11" }];
+  const catalogo = App.catalogo.armar({ columnas, filas: [
+    ["0101543", "ALAMBRE 12 NEGRO", "A12", 28.5, 28, 0.5], ["0101544", "TOMA DOBLE", "T2", 10, 10, 0], ["0101545", "SIN DATO", "", null, null, null]
+  ] });
+  const contados = [
+    producto({ codigo: "0000", nombre: "alambre", siigo: "0101543", stock: 20, precioCompra: 1000 }),
+    producto({ codigo: "0001", nombre: "alambre otra vez", siigo: "0101543", stock: 10.5, precioCompra: null }), // en dos filas: se suma
+    producto({ codigo: "0002", nombre: "toma", siigo: "0101544", stock: 10 }),                                   // cuadra: no sale
+    producto({ codigo: "0003", nombre: "raro", siigo: "9999999", stock: 4 }),
+    producto({ codigo: "0004", nombre: "tornillo", siigo: "", sku: "TOR-1", stock: 12, precioCompra: 200 }),
+    producto({ codigo: "0005", nombre: "sin dato", siigo: "0101545", stock: 3 }),
+    producto({ codigo: "0006", nombre: "toma 2", siigo: "0101546", stock: 1 })
+  ];
+  const filas = App.catalogo.diferencias(catalogo, contados);
+  igual(filas.map((f) => [f.codigo, f.que, f.contado, f.diferencia, f.valor, f.filas]), [
+    ["0101543", "Sobran", 30.5, 2, 2000, "0000, 0001"],
+    ["0101546", "No está en Siigo", 1, null, null, "0006"],
+    ["9999999", "No está en Siigo", 4, null, null, "0003"],
+    ["0101545", "Siigo sin cantidad", 3, null, null, "0005"],
+    ["", "Sin código Siigo", 12, null, null, "0004"]
+  ]);
+  igual([filas[0].nombre, filas[0].referencia, filas[0].bodegas, filas[4].nombre, filas[4].referencia], ["ALAMBRE 12 NEGRO", "A12", [28, 0.5], "tornillo", "TOR-1"]);
+  const faltan = App.catalogo.diferencias(catalogo, [producto({ codigo: "0000", siigo: "0101543", stock: 25, precioCompra: 1000 })]);
+  igual(faltan.map((f) => [f.que, f.diferencia, f.valor]), [["Faltan", -3.5, -3500]]);
+  igual(App.catalogo.diferencias(catalogo, [contados[2]]), []);
+
+  const texto = App.csv.diferencias(filas, catalogo.bodegas);
+  assert.equal(texto.charCodeAt(0), 0xfeff); // para que Excel lea las tildes
+  const lineas = texto.slice(1).split("\r\n");
+  assert.equal(lineas[0], '"Código Siigo";"Producto";"Referencia";"CR 9";"CR 11";"En Siigo";"Contado";"Diferencia (contado − Siigo)";"Qué pasa";"Compra";"Valor de la diferencia (a la compra)";"Filas del conteo"');
+  assert.equal(lineas[1], '"0101543";"ALAMBRE 12 NEGRO";"A12";28;0,5;28,5;30,5;2;"Sobran";1000;2000;"0000, 0001"');
+  assert.equal(lineas[5], '"";"tornillo";"TOR-1";;;;12;;"Sin código Siigo";200;;"0004"');
+});
+
+test("precio de venta: compra × IVA × ganancia, cada uno desde la compra", () => {
+  igual(App.ajustes.ganancias.map((g) => g.porcentaje), [30, 20]);
+  assert.equal(App.ajustes.iva, 19);
+  assert.equal(App.precios.conGanancia(10000, 30), 15470); // 10.000 × 1,19 × 1,30
+  assert.equal(App.precios.conGanancia(10000, 20), 14280); // desde la compra, no sobre el de 30 %
+  assert.equal(App.precios.conGanancia(2537, 30), 3925);   // en pesos enteros
+  assert.equal(App.precios.conGanancia(null, 30), null);
+  const listas = [{ nombre: "Precio de venta 1" }, { nombre: "Precio de venta 2" }];
+  igual(App.precios.deVenta(10000, [15500, 13000], listas), [
+    { porcentaje: 30, calculado: 15470, siigo: 15500, lista: "Precio de venta 1", cuadra: true },   // redondeado en Siigo: es el mismo
+    { porcentaje: 20, calculado: 14280, siigo: 13000, lista: "Precio de venta 2", cuadra: false }
+  ]);
+  igual(App.precios.deVenta(null, [15500], listas.slice(0, 1)).map((p) => [p.calculado, p.siigo, p.lista, p.cuadra]),
+    [[null, 15500, "Precio de venta 1", null], [null, null, "Precio 2", null]]);
 });
 
 test("en Siigo se encuentra por nombre, código, referencia de la caja o código de barras", () => {

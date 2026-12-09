@@ -30,5 +30,15 @@
     return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
   }
 
-  App.csv = { crear, fecha };
+  /** Las diferencias con Siigo (ver App.catalogo.diferencias), para el contador. bodegas: las del catálogo, en su orden. */
+  function diferencias(filas, bodegas) {
+    const titulos = ["Código Siigo", "Producto", "Referencia", ...bodegas.map((bodega) => bodega.nombre), "En Siigo", "Contado",
+      "Diferencia (contado − Siigo)", "Qué pasa", "Compra", "Valor de la diferencia (a la compra)", "Filas del conteo"];
+    const dato = (valor) => (typeof valor === "number" ? numero(valor) : valor === null || valor === undefined ? "" : celda(valor));
+    const lineas = filas.map((f) => [f.codigo, f.nombre, f.referencia, ...bodegas.map((_, k) => f.bodegas[k]), f.siigo, f.contado,
+      f.diferencia, f.que, f.compra, f.valor, f.filas].map(dato));
+    return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
+  }
+
+  App.csv = { crear, fecha, diferencias };
 })(globalThis.App = globalThis.App || {});

@@ -51,7 +51,8 @@ inventario-rapido/
 ├─ css/
 │  ├─ base.css             colores, letra, botones
 │  ├─ estructura.css       panel lateral y zona de trabajo
-│  ├─ tabla.css            fila nueva y filas guardadas
+│  ├─ tabla.css            fila nueva, filas guardadas y sugerencias de Siigo
+│  ├─ ficha.css            la ficha del producto, debajo de la tabla
 │  ├─ avisos.css           mensajes, globo de error y avisos
 │  ├─ dialogos.css         ventanas
 │  ├─ siigo.css            vista de Siigo (F2)
@@ -67,7 +68,8 @@ inventario-rapido/
 │  │  ├─ consultas.js      buscar, filtrar, resumir
 │  │  ├─ fusion.js         juntar lo de aquí con lo de la hoja
 │  │  ├─ csv.js            respaldo
-│  │  ├─ catalogo.js       catálogo de Siigo: armarlo y buscar en él
+│  │  ├─ catalogo.js       catálogo de Siigo: armarlo, buscar y las diferencias con lo contado
+│  │  ├─ precios.js        precios de venta: compra × IVA × ganancia
 │  │  └─ eventos.js        avisos entre módulos
 │  ├─ datos/
 │  │  ├─ almacen.js        guardado en el navegador y unión de las dos copias
@@ -81,15 +83,18 @@ inventario-rapido/
 │  ├─ pantalla/
 │  │  ├─ captura.js        la fila nueva
 │  │  ├─ tabla.js          las filas guardadas
+│  │  ├─ frente.js         columnas En Siigo y Diferencia (contado − Siigo)
+│  │  ├─ sugerencias.js    buscar en Siigo para contar: arriba y en la casilla Producto
+│  │  ├─ ficha.js          ficha del producto en que está el cursor
 │  │  ├─ teclado.js        Enter, Tab, flechas y atajos
 │  │  ├─ celdas.js         las casillas
-│  │  ├─ filtros.js        búsqueda y filtros
+│  │  ├─ filtros.js        filtros del panel (todos, con stock, en cero)
 │  │  ├─ encabezado.js     cifras, estado de Google y avisos
 │  │  ├─ mensajes.js       mensajes, globo de error y sonido
 │  │  ├─ dialogos.js       borrar, conexión y atajos
 │  │  ├─ vistas.js         qué muestra la zona principal: el conteo o Siigo
 │  │  ├─ siigo.js          vista de Siigo: todo el catálogo, buscar y ver un producto
-│  │  ├─ descarga.js       botón del CSV
+│  │  ├─ descarga.js       CSV de respaldo y CSV de diferencias para el contador
 │  │  └─ dom.js            crear y buscar elementos
 │  └─ inicio.js            une todo
 ├─ apps-script/Codigo.gs   lo único que se pega en Google
@@ -103,10 +108,11 @@ inventario-rapido/
 |---|---|---|
 | Código | texto | 0000, 0001… no se reutiliza |
 | Producto | texto | obligatorio |
+| Código Siigo | texto | con qué producto de Siigo se compara; une con la pestaña Siigo |
 | SKU | texto | conserva los ceros; no se repite en la aplicación |
 | Precio compra | número | vacío si no se sabe |
 | Precio venta | número | vacío si no se sabe |
-| Stock contado | entero | obligatorio, puede ser 0 |
+| Stock contado | número | obligatorio, puede ser 0; acepta decimales (metros de cable) |
 | Fecha registro | fecha y hora | |
 | Última actualización | fecha y hora | |
 | ID | texto | identifica la fila; queda oculta |

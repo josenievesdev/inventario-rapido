@@ -8,6 +8,7 @@
   let buscador, nombre, campo, lista, ayuda, copiaConsultada;
   let nombreAlEntrar = "";
   let encontrados = [];
+  let contados = new Map(); // código Siigo → producto ya contado, para marcarlo en la lista
   let dibujados = 0;
   let elegido = -1;
   let reloj = 0;
@@ -64,7 +65,8 @@
     consultaActiva = principal || texto.length >= 2;
     copiaConsultada = App.frente.catalogo();
     encontrados = consultaActiva ? App.catalogo.buscar(copiaConsultada, texto, principal ? Infinity : 6).productos : [];
-    ayuda.textContent = encontrados.length ? (principal ? "Enter: contar este producto · Esc: cerrar" : "Enter: usar este · Tab: seguir sin Siigo · Esc: cerrar")
+    contados = new Map(App.inventario.todos().filter((p) => p.siigo).map((p) => [p.siigo, p]));
+    ayuda.textContent = encontrados.length ? (principal ? "Enter: contar este producto (si ya está contado, vas a su fila) · Esc: cerrar" : "Enter: usar este · Tab: seguir sin Siigo · Esc: cerrar")
       : !copiaConsultada ? "La copia del catálogo de Siigo aún no está disponible en este equipo."
       : texto ? "Ningún producto de Siigo coincide con «" + texto + "»." : "El catálogo de Siigo está vacío.";
     lista.replaceChildren(ayuda);
@@ -88,15 +90,20 @@
   function opcion(producto, i) {
     const datos = [producto.codigo, producto.referencia].filter(Boolean).join(" · ");
     const stock = producto.disponible === null ? "—" : mostrar(producto.disponible);
+    const contado = contados.get(producto.codigo);
+    const cifra = contado
+      ? crear("b", { clase: "ya-contado", texto: "✓ Contado: " + mostrar(contado.stock), title: "Ya está contado en la fila " + contado.codigo })
+      : crear("b", { texto: campo === buscador ? "En Siigo: " + stock : stock, title: "Stock en Siigo" });
     return crear("li", { id: "sugerencia-" + i, role: "option", "aria-selected": "false", "data-indice": i },
       crear("span", { clase: "sugerencia-nombre", texto: producto.nombre }),
       crear("small", { texto: datos }),
-      crear("b", { texto: campo === buscador ? "En Siigo: " + stock : stock, title: "Stock en Siigo" }));
+      cifra);
   }
 
   function elegir(indice, desplazar = false) {
     if (elegido >= 0) lista.children[elegido].setAttribute("aria-selected", "false");
     elegido = indice;
+    if (campo === buscador && App.ficha) App.ficha.verSiigo(indice < 0 ? null : encontrados[indice]); // la ficha muestra el resaltado
     if (indice < 0) { campo.removeAttribute("aria-activedescendant"); return; }
     if (indice >= dibujados) dibujarHasta(indice + TANDA);
     const nodo = lista.children[indice];

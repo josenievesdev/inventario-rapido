@@ -138,17 +138,56 @@
 
   /**
    * La comparación en pocas palabras, para la columna «Diferencia»: { texto, tipo }.
-   * tipo da el color: bien (cuadra), faltan, sobran, ojo (el código no está en Siigo) o nada.
+   * tipo da el color: bien (cuadra), faltan, sobran, fuera (el código no está en Siigo) o nada (no hay con qué comparar).
    */
   function describirDiferencia(frente) {
-    if (frente.tipo === "sin") return { texto: "Sin código Siigo", tipo: "nada" };
-    if (frente.tipo === "falta") return { texto: "No está en Siigo", tipo: "ojo" };
-    if (frente.siigo === null) return { texto: "Siigo no tiene el dato", tipo: "nada" };
-    if (frente.diferencia === null) return { texto: "Falta lo contado", tipo: "nada" };
-    if (frente.diferencia === 0) return { texto: "Cuadra", tipo: "bien" };
+    if (frente.tipo === "falta") return { texto: "No está en Siigo", tipo: "fuera" };
+    if (frente.diferencia === null) return { texto: "—", tipo: "nada" }; // sin código Siigo, Siigo sin el dato o sin contar
+    if (frente.diferencia === 0) return { texto: "Cuadra ✓", tipo: "bien" };
     const cuanto = App.numeros.mostrar(Math.abs(frente.diferencia));
     return frente.diferencia > 0 ? { texto: "Sobran " + cuanto, tipo: "sobran" } : { texto: "Faltan " + cuanto, tipo: "faltan" };
   }
 
-  App.catalogo = { armar, buscar, clave, porCodigo, frenteASiigo, describirDiferencia };
+  /**
+   * Lo que no cuadra con Siigo, para el contador. Lo contado se suma por código Siigo (si un producto quedó en dos filas, cuenta una vez).
+   * Primero faltan y sobran, luego los códigos que no están en Siigo, los que Siigo no tiene con cantidad y los productos sin código.
+   * [{ codigo, nombre, referencia, bodegas, siigo, contado, diferencia, que, compra, valor, filas }]
+   */
+  function diferencias(catalogo, productos) {
+    const grupos = new Map();
+    const sinCodigo = [];
+    productos.forEach((producto) => {
+      const codigo = String(producto.siigo || "").trim();
+      if (!codigo) { sinCodigo.push(producto); return; }
+      if (!grupos.has(codigo)) grupos.set(codigo, []);
+      grupos.get(codigo).push(producto);
+    });
+    const orden = { Faltan: 0, Sobran: 1, "No está en Siigo": 2, "Siigo sin cantidad": 3, "Sin código Siigo": 4 };
+    const filas = [];
+    grupos.forEach((lista, codigo) => {
+      const contado = App.numeros.redondear(lista.reduce((suma, producto) => suma + (producto.stock || 0), 0));
+      const frente = frenteASiigo(catalogo, codigo, contado);
+      if (frente.tipo === "igual") return;
+      const siigo = frente.producto;
+      const que = frente.tipo === "falta" ? "No está en Siigo" : frente.diferencia === null ? "Siigo sin cantidad" : frente.diferencia > 0 ? "Sobran" : "Faltan";
+      filas.push(fila(lista, {
+        codigo, nombre: siigo ? siigo.nombre : lista[0].nombre, referencia: siigo ? siigo.referencia : lista[0].sku,
+        bodegas: siigo ? siigo.bodegas : [], siigo: frente.siigo, contado, diferencia: frente.diferencia, que
+      }));
+    });
+    sinCodigo.forEach((producto) => filas.push(fila([producto], {
+      codigo: "", nombre: producto.nombre, referencia: producto.sku, bodegas: [], siigo: null, contado: producto.stock, diferencia: null, que: "Sin código Siigo"
+    })));
+    return filas.sort((a, b) => orden[a.que] - orden[b.que] || comparar(a.codigo, b.codigo) || comparar(a.filas, b.filas));
+  }
+
+  /** La compra (la primera que se sepa) y lo que vale la diferencia a ese precio. */
+  function fila(lista, datos) {
+    const conCompra = lista.find((producto) => typeof producto.precioCompra === "number");
+    const compra = conCompra ? conCompra.precioCompra : null;
+    const valor = compra === null || datos.diferencia === null ? null : Math.round(datos.diferencia * compra);
+    return { ...datos, compra, valor, filas: lista.map((producto) => producto.codigo).join(", ") };
+  }
+
+  App.catalogo = { armar, buscar, clave, porCodigo, frenteASiigo, describirDiferencia, diferencias };
 })(globalThis.App = globalThis.App || {});

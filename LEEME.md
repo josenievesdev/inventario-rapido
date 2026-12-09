@@ -17,14 +17,14 @@ Doble clic en `index.html` (Chrome o Edge). No se instala nada y funciona sin in
 | `Ctrl+Enter` | Guarda la fila sin pasar por las demás casillas |
 | `Ctrl+D` | Repite el dato del último producto |
 | `Ctrl+Supr` | Borra la fila (pide confirmar) |
-| `Ctrl+F` | Busca. `Enter` va al stock del resultado |
+| `Ctrl+F` | Va al buscador de arriba: busca en el catálogo de Siigo el producto que vas a contar (ver «Contar contra Siigo») |
 | `F2` | Pasa al catálogo de Siigo y vuelve al conteo (ver «Siigo») |
 | `Alt+1` `Alt+2` `Alt+3` | Todos, con stock, stock cero |
 | `Ctrl+S` | Sincroniza ya |
 | `F1` | Muestra los atajos |
-| `Esc` | Deshace la casilla o vuelve a la fila nueva. Dos veces: vacía la fila nueva |
+| `Esc` | Deshace la casilla o vuelve al buscador. Dos veces: vacía la fila nueva |
 
-- Obligatorios: **Producto** y **Stock contado** (puede ser 0). El código 0000, 0001… sale solo.
+- Obligatorios: **Producto** y **Contado** (puede ser 0 y acepta decimales: `28,5` metros de cable). El código 0000, 0001… sale solo.
 - `1.500` es mil quinientos; `12,5` es doce y medio. Un precio vacío queda vacío, no en cero.
 - Si algo está mal suena un pitido y sale un globo en esa casilla. Para quitar el sonido: `sonidoDeError: false` en `js/configuracion/ajustes.js`.
 - Puedes pegar una fila copiada de Excel: cada dato cae en su casilla.
@@ -98,11 +98,41 @@ Al abrir se ven todos los productos, por código como en la hoja; al bajar apare
 
 ### Contar contra Siigo
 
-En la fila nueva, al escribir el producto (por ejemplo `alambre 12 negro`), aparecen los de Siigo con su stock. `↑` `↓` eligen y `Enter` llena producto, **Código Siigo**, SKU (la referencia) y precio de venta, y deja el cursor en **Stock** para escribir lo contado. `Tab` sigue sin usar Siigo y `Esc` cierra la lista. Si ese producto ya estaba contado, lleva a su fila en vez de repetirlo.
+Arriba, en **Buscar producto para contar** (`Ctrl+F`), escribe el nombre o el código de la caja (por ejemplo `alambre 12 negro`). Salen los productos de la copia de Siigo con su stock. `↑` `↓` eligen y la ficha de abajo muestra el resaltado completo: nombre, bodegas y precio. `Enter` lo pasa a la fila nueva con **Código Siigo**, SKU (la referencia) y precio de venta, y deja el cursor en **Contado**. Escribe lo que contaste y `Enter`: se guarda y vuelves al buscador para el siguiente.
 
-La columna **Stock Siigo** muestra lo que dice Siigo y la diferencia: **contado menos Siigo** (`+2` sobran, `−3` faltan, `igual`). Se calcula con la copia de Siigo de este equipo, así que cambia cuando llega una copia más nueva. En la hoja queda la columna **Código Siigo**: con ella Power BI une la pestaña Inventario con la pestaña Siigo.
+Lo que ya contaste sale en la lista con **✓ Contado: 30**; `Enter` sobre ese te lleva a su fila para corregirlo, sin repetirlo. También puedes escribir en la casilla **Producto** de la fila nueva: salen las mismas sugerencias (`Tab` sigue sin usar Siigo).
 
-Para esto hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión**: si no, la aplicación avisa que el script no tiene la columna «Código Siigo». La columna se agrega sola al final de la pestaña Inventario.
+Las tres últimas columnas se leen como una resta:
+
+| Contado | En Siigo | Diferencia |
+|---|---|---|
+| Lo que contaste | Lo que dice Siigo: la suma de las bodegas CR 9 y CR 11 | Contado menos En Siigo |
+
+La **Diferencia** se escribe en palabras: **Sobran 29,5** (contaste más que Siigo), **Faltan 3** (contaste menos), **Cuadra ✓** (igual), **No está en Siigo** (ese código no está en la copia) o **—** (no hay con qué comparar: el producto no tiene Código Siigo o falta lo contado). Al pasar el mouse por un título o una casilla se ve la explicación con la resta.
+
+Debajo de la tabla, la **ficha** muestra el producto donde está el cursor: el nombre completo (en la tabla se corta), los códigos, la resta, cuánto hay en cada bodega y el precio de Siigo. En el celular no sale, para no quitarle espacio a la lista.
+
+En la tabla, el nombre se ve completo: si no cabe, sigue en otra línea. Un clic en cualquier parte de una fila la elige y la ficha la muestra.
+
+### Precios con ganancia
+
+La ficha muestra dos precios de venta, sacados como en el almacén: **compra × 1,19 (IVA) × 1,30** y **compra × 1,19 × 1,20**. Cada uno sale de la compra, no del otro. Con una compra de $10.000: $15.470 y $14.280.
+
+- Si el producto tiene **Compra**, el precio es el calculado y debajo dice el de Siigo («Precio de venta 1» con el de 30 %, «Precio de venta 2» con el de 20 %). Si no coinciden (más de 1 % de distancia), sale **≠** en ámbar: puede que el precio de Siigo esté desactualizado.
+- Sin compra se ven los precios de Siigo, con «de Siigo» debajo.
+- Al pasar el mouse se ve la cuenta completa.
+
+Siigo no entrega el precio de compra: sale de la columna **Compra** del conteo. Los porcentajes, el IVA y con cuál precio de Siigo se compara cada uno están en `ganancias` e `iva` de `js/configuracion/ajustes.js`.
+
+### Diferencias para el contador
+
+**Diferencias** en el panel descarga un CSV (se abre en Excel) con lo que no cuadra: código Siigo, producto, referencia, cada bodega, En Siigo, Contado, la diferencia (contado − Siigo), qué pasa (**Faltan**, **Sobran**, **No está en Siigo**, **Siigo sin cantidad**, **Sin código Siigo**), la compra y lo que vale la diferencia a ese precio. Si un producto quedó contado en dos filas, se suma y sale una vez. Lo que cuadra no sale.
+
+Con ese archivo el contador hace el ajuste en Siigo como lo hace hoy. **La aplicación no escribe en Siigo:** Siigo no tiene un «ajuste de inventario» directo, se hace con un comprobante contable. Se compara contra la copia de Siigo del día que dice el mensaje: lo vendido después no está en ella.
+
+Todo se calcula con la copia de Siigo de este equipo, así que cambia cuando llega una copia más nueva. En la hoja queda la columna **Código Siigo**: con ella Power BI une la pestaña Inventario con la pestaña Siigo.
+
+Para esto hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión** (ver «Actualizar el script»). Si no, la aplicación avisa que el script no tiene la columna «Código Siigo», o la hoja rechaza lo contado con decimales. Si en Power BI la columna **Stock contado** quedó como número entero, cámbiala a número decimal.
 
 ### Si algo falla
 

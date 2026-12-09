@@ -21,7 +21,7 @@
   function comparar(codigo, contado) {
     const copia = catalogo();
     if (codigo && !copia) {
-      return { tipo: "sin-copia", siigo: null, diferencia: null, dicho: { texto: "Sin copia de Siigo", tipo: "nada" } };
+      return { tipo: "sin-copia", siigo: null, diferencia: null, dicho: { texto: "—", tipo: "nada" } };
     }
     const frente = App.catalogo.frenteASiigo(copia, codigo, contado);
     return { ...frente, dicho: App.catalogo.describirDiferencia(frente) };
@@ -29,7 +29,7 @@
 
   /** Las dos casillas de una fila. */
   function nueva() {
-    return { siigo: crear("span", { clase: "en-siigo" }), diferencia: crear("span", { clase: "dif" }) };
+    return { siigo: crear("span", { clase: "cifra-siigo" }), diferencia: crear("span", { clase: "dif" }) };
   }
 
   /** codigo: el código Siigo del producto. contado: lo contado (número o null). */
@@ -49,13 +49,14 @@
     if (r.tipo === "sin") return "Sin código Siigo: no hay con qué comparar";
     if (r.tipo === "sin-copia") return "Aún no hay copia de Siigo en este equipo";
     if (r.tipo === "falta") return "El código " + codigo + " no está en la copia de Siigo";
-    return "Stock en Siigo (todas las bodegas)";
+    if (r.siigo === null) return "Siigo no tiene la cantidad de este producto";
+    return "En Siigo: la suma de todas las bodegas";
   }
 
   function explicarDiferencia(r, contado) {
-    if (r.diferencia === null) return explicarSiigo(r, "");
+    if (r.diferencia === null) return r.tipo === "sin-conteo" && r.siigo !== null ? "Falta lo contado" : explicarSiigo(r, "");
     const signo = r.diferencia > 0 ? "+" : r.diferencia < 0 ? "−" : "";
-    return "Contado menos Siigo: " + mostrar(contado) + " − " + mostrar(r.siigo) + " = " + signo + mostrar(Math.abs(r.diferencia));
+    return "Contado − En Siigo: " + mostrar(contado) + " − " + mostrar(r.siigo) + " = " + signo + mostrar(Math.abs(r.diferencia));
   }
 
   App.frente = { nueva, pintar, comparar, catalogo };

@@ -3,12 +3,12 @@
   "use strict";
 
   const { buscar, crear, icono } = App.dom;
+  // Después de «Contado», las dos columnas que solo se muestran: se leen como la resta Contado − En Siigo = Diferencia.
   const comparacion = [
-    { clave: "en-siigo", titulo: "En Siigo", tipo: "decimal", parte: "siigo", ayuda: "Stock en Siigo, sumando todas las bodegas" },
-    { clave: "diferencia", titulo: "Diferencia", parte: "diferencia", ayuda: "Contado menos Siigo: «Sobran» si contaste más, «Faltan» si contaste menos" }
+    { clave: "en-siigo", titulo: "En Siigo", tipo: "decimal", parte: "siigo", ayuda: "Lo que dice Siigo: la suma de las bodegas CR 9 y CR 11" },
+    { clave: "diferencia", titulo: "Diferencia", parte: "diferencia", ayuda: "Contado menos En Siigo. «Sobran»: contaste más que Siigo. «Faltan»: contaste menos." }
   ];
-  // Orden visual: las dos columnas de solo lectura van antes de la última casilla editable.
-  const columnasVisibles = App.columnas.flatMap((columna) => columna.clave === "stock" ? [...comparacion, columna] : [columna]);
+  const columnasVisibles = [...App.columnas, ...comparacion];
   const filas = new Map(); // id → { tr, codigo, estado, celdas, producto, firma }
   let cuerpo, vacio, mas, conteo;
   let limite = 0;
@@ -41,10 +41,9 @@
       { clave: "estado", titulo: "" }, { clave: "acciones", titulo: "" }
     ];
     buscar("#anchos").append(...columnas.map(({ clave }) => crear("col", { clase: "col-" + clave })));
-    buscar("#titulos").append(...columnas.map(({ clave, titulo, corto, tipo, ayuda }) => {
-      const texto = corto ? [crear("span", { clase: "t-largo", texto: titulo }), crear("span", { clase: "t-corto", "aria-hidden": "true", texto: corto })] : [titulo];
-      return crear(titulo ? "th" : "td", { scope: titulo ? "col" : null, "data-columna": clave, clase: tipo && tipo !== "texto" ? "numero" : null, title: ayuda || (corto ? titulo : null) }, ...texto);
-    }));
+    buscar("#titulos").append(...columnas.map(({ clave, titulo, tipo, ayuda }) => crear(titulo ? "th" : "td", {
+      scope: titulo ? "col" : null, "data-columna": clave, clase: tipo && tipo !== "texto" ? "numero" : null, title: ayuda || null, texto: titulo
+    })));
   }
 
   function casillas(celdas, frente) {
@@ -102,13 +101,17 @@
     const borrar = crear("button", { clase: "borrar", type: "button", tabindex: "-1", title: "Borrar" }, icono("borrar"));
     const celdas = App.columnas.map((columna) => App.celdas.nueva(columna, "", { tabindex: "-1" }));
     const frente = App.frente.nueva();
+    const tds = casillas(celdas, frente);
+    // El nombre completo, en varias líneas; la casilla queda encima y se ve al entrar a escribir.
+    const nombre = crear("span", { clase: "nombre-completo", "aria-hidden": "true" });
+    tds[App.columnas.findIndex((columna) => columna.clave === "nombre")].append(nombre);
     tr.append(
       crear("td", { clase: "fijo identidad" }, codigo),
-      ...casillas(celdas, frente),
+      ...tds,
       crear("td", { clase: "fijo situacion" }, estado),
       crear("td", { clase: "fijo accion" }, borrar)
     );
-    const fila = { tr, codigo, estado, celdas, frente, borrar, producto: null, firma: "" };
+    const fila = { tr, codigo, estado, celdas, frente, borrar, nombre, producto: null, firma: "" };
     filas.set(producto.id, fila);
     return fila;
   }
@@ -117,6 +120,7 @@
     if (fila.producto === producto) return;
     fila.producto = producto;
     fila.codigo.textContent = producto.codigo;
+    fila.nombre.textContent = producto.nombre;
     fila.borrar.setAttribute("aria-label", "Borrar " + producto.codigo + " " + producto.nombre);
     fila.tr.classList.toggle("sin-stock", producto.stock === 0);
     fila.celdas.forEach((celda, i) => {
@@ -247,7 +251,10 @@
 
   function alPulsar(evento) {
     const boton = evento.target.closest(".borrar");
-    if (boton) borrar(boton.closest("tr").dataset.id);
+    if (boton) { borrar(boton.closest("tr").dataset.id); return; }
+    // Clic en cualquier parte de la fila (código, En Siigo, Diferencia…): se elige esa fila y la ficha la muestra.
+    const tr = evento.target.closest("tr[data-id]");
+    if (tr && !evento.target.closest("input, button") && !getSelection().toString()) App.celdas.enfocar(App.celdas.enFila(tr, "stock"));
   }
 
   async function borrar(id) {

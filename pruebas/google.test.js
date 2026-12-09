@@ -96,6 +96,23 @@ test("la hoja es una tabla: un título por columna, una fila por producto y tipo
   assert.match(visto("Fecha registro"), /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
 });
 
+test("lo contado puede tener decimales y en la hoja se ven aunque quede el formato entero de la versión anterior", () => {
+  const google = preparado();
+  const hoja = google.inventario();
+  guardar(google, [nuevo({ stock: 7 })]);
+  const columna = hoja.columna("Stock contado");
+  hoja.getRange(2, columna, hoja.getMaxRows() - 1, 1).setNumberFormat("0"); // así dejaba la columna la versión de solo enteros
+  const metros = nuevo({ codigo: "0001", nombre: "Cable por metros", sku: "", stock: 28.5 });
+  assert.ok(guardar(google, [metros]).resultados[0].ok);
+  const [titulos, , cable] = hoja.vista();
+  assert.equal(cable[titulos.indexOf("Stock contado")], "28,5"); // no «29»
+  assert.equal(hoja.tabla()[1]["Stock contado"], 28.5);
+  guardar(google, [{ ...metros, stock: 12.25, cambios: ["stock"] }]);
+  assert.equal(google.post({ accion: "leer" }).productos.find((p) => p.nombre === "Cable por metros").stock, 12.25);
+  google.inventario().aMano(2, "Stock contado", 3.5); // escrito a mano en la hoja también sirve
+  assert.deepEqual(google.post({ accion: "leer" }).problemas, []);
+});
+
 test("cada respuesta dice qué columnas conoce el script", () => {
   const google = preparado();
   ["probar", "leer", "guardar"].forEach((accion) => {
@@ -391,7 +408,7 @@ test("una pestaña Inventario con otros datos no se toca", () => {
 
 test("el servidor valida por su cuenta", () => {
   const google = preparado();
-  const malos = [{ nombre: "" }, { nombre: "=IMPORTXML()" }, { sku: "=1" }, { stock: -1 }, { stock: 1.5 }, { stock: "3" }, { stock: null },
+  const malos = [{ nombre: "" }, { nombre: "=IMPORTXML()" }, { sku: "=1" }, { stock: -1 }, { stock: "3" }, { stock: null }, { stock: Infinity },
     { precioCompra: "caro" }, { precioVenta: -2 }, { id: "x" }, { id: 5 }, { nombre: 7 }];
   const { resultados } = guardar(google, [...malos.map(nuevo), null, "texto"]);
   assert.equal(resultados.filter((r) => r.ok).length, 0);

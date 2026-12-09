@@ -34,7 +34,7 @@
 .herramientas button, .herramientas a { height: 38px; color: var(--lila); }
 
 /* ---------- Zona de trabajo ---------- */
-.trabajo { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; min-height: 0; padding: 0 18px 18px; }
+.trabajo { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; padding: 0 18px 18px; } /* la última fila: la ficha */
 .cabecera { display: flex; align-items: center; gap: 16px; height: 70px; }
 
 .buscador { position: relative; flex: 0 1 400px; min-width: 0; }

@@ -12,7 +12,7 @@
 
   function montar() {
     partes = {
-      inventario: ["#buscador-inventario", "#conteo", "#lienzo"].map((selector) => buscar(selector)),
+      inventario: ["#buscador-inventario", "#conteo", "#lienzo", "#ficha"].map((selector) => buscar(selector)),
       siigo: ["#buscador-siigo", "#vista-siigo"].map((selector) => buscar(selector))
     };
     pintar();

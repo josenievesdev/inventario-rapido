@@ -1,0 +1,44 @@
+/* La ficha debajo de la tabla: el producto en el que estás, completo. Alto fijo: moverse entre filas no hace saltar la tabla. */
+.ficha-producto {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 26px;
+  height: 78px; margin-top: 10px; padding: 0 20px 0 22px; overflow: hidden;
+  border: 1px solid var(--linea); border-radius: 16px; background: var(--papel); box-shadow: var(--sombra);
+}
+.ficha-producto[data-vacia] { display: flex; justify-content: center; color: var(--tinta-3); text-align: center; }
+
+.ficha-cabeza { min-width: 0; }
+.ficha-claves { display: flex; flex-wrap: wrap; gap: 2px 14px; height: 18px; overflow: hidden; color: var(--tinta-2); font-size: 12.5px; }
+.ficha-claves b { color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ficha-claves .nueva { color: var(--marca-viva); font-weight: 600; }
+.ficha-nombre {
+  margin: 3px 0 0; font: 600 16px/1.25 var(--cifra); letter-spacing: .1px; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+
+.ficha-lado { display: flex; align-items: center; gap: 20px; }
+.ficha-datos { display: flex; align-items: flex-start; gap: 20px; margin: 0; }
+.ficha-datos > div { white-space: nowrap; }
+.ficha-datos dt { color: var(--tinta-2); font-size: 12px; line-height: 1.3; }
+.ficha-datos dd { margin: 2px 0 0; font: 600 17px/1.2 var(--cifra); font-variant-numeric: tabular-nums; }
+.ficha-datos dd .dif { font-size: 13.5px; }
+.ficha-datos .corte { padding-left: 20px; border-left: 1px solid var(--linea); }
+.ficha-datos .signo { color: var(--tinta-3); font-weight: 600; }
+/* Debajo del precio: de dónde sale. Ámbar si el de Siigo no coincide con el calculado. */
+.ficha-datos small { display: block; margin-top: 2px; color: var(--tinta-3); font: 500 11.5px/1.2 var(--letra); }
+.ficha-datos .aviso small { color: var(--ojo); font-weight: 600; }
+.ficha-nota { max-width: 300px; padding-left: 20px; border-left: 1px solid var(--linea); color: var(--tinta-2); font-size: 13px; line-height: 1.35; }
+
+@media (max-width: 1365px) {
+  .ficha-producto { gap: 0 18px; padding: 0 16px 0 18px; }
+  .ficha-lado, .ficha-datos { gap: 14px; }
+  .ficha-datos .corte, .ficha-nota { padding-left: 14px; }
+  .ficha-nota { max-width: 230px; }
+}
+@media (max-height: 640px) {
+  .ficha-producto { height: 62px; margin-top: 8px; }
+  .ficha-nombre { -webkit-line-clamp: 1; font-size: 15px; }
+}
+/* Celular o ventana muy baja: la tabla necesita todo el espacio. */
+@media (max-width: 940px), (max-height: 540px) {
+  .ficha-producto { display: none !important; }
+}
