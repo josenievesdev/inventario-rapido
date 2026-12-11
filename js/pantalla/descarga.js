@@ -38,9 +38,38 @@
   }
 
   function bajar(texto, nombre) {
-    const direccion = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
-    crear("a", { href: direccion, download: nombre + "-" + App.csv.fecha(new Date().toISOString()).slice(0, 10) + ".csv" }).click();
+    const nombreArchivo = nombre + "-" + App.csv.fecha(new Date().toISOString()).slice(0, 10) + ".csv";
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+      bajarAndroid(texto, nombreArchivo);
+      return;
+    }
+    const direccion = URL.createObjectURL(new Blob(["\ufeff" + texto], { type: "text/csv;charset=utf-8" }));
+    crear("a", { href: direccion, download: nombreArchivo }).click();
     setTimeout(() => URL.revokeObjectURL(direccion), 5000);
+  }
+
+  async function bajarAndroid(texto, nombreArchivo) {
+    try {
+      const Filesystem = window.Capacitor.Plugins.Filesystem;
+      const Share = window.Capacitor.Plugins.Share;
+      await Filesystem.writeFile({
+        path: nombreArchivo,
+        data: btoa(unescape(encodeURIComponent("\ufeff" + texto))),
+        directory: "CACHE"
+      });
+      if (Share) {
+        const resultado = await Filesystem.getUri({ path: nombreArchivo, directory: "CACHE" });
+        await Share.share({
+          title: "Descargar " + nombreArchivo,
+          text: "Archivo CSV generado por Inventario",
+          url: resultado.uri,
+          dialogTitle: "Compartir o guardar CSV"
+        });
+      }
+    } catch (error) {
+      console.error("Descarga Android:", error);
+      App.mensajes.nota("No se pudo crear el archivo CSV en Android");
+    }
   }
 
   App.descarga = { montar };

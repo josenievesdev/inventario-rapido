@@ -7,6 +7,12 @@ node_modules/
 .next/
 dist/
 build/
+release/
+dist-web/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
 *.db
 *.db-journal
 .env

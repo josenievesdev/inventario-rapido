@@ -1,0 +1,8 @@
+{
+  "appId": "com.josenieves.inventario",
+  "appName": "Inventario Rapido",
+  "webDir": "dist-web",
+  "server": {
+    "androidScheme": "https"
+  }
+}

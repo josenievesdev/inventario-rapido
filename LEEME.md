@@ -212,3 +212,25 @@ Si vas a estar mucho tiempo sin internet, pulsa **Descargar CSV** de vez en cuan
 ## Para desarrollar
 
 La estructura y las decisiones están en `docs/ARQUITECTURA.md`. Las pruebas no instalan nada: con Node 20 o superior, desde esta carpeta, `node --test`.
+
+## Instalar como aplicación
+
+La misma aplicación puede empaquetarse para Windows y Android sin cambiar su código ni su integración con Google Sheets.
+
+### Windows
+
+1. Ejecuta `npm install`.
+2. Ejecuta `npm run electron:dist`.
+3. Instala `dist\Inventario-Rapido-1.0.0-Windows-Setup.exe`.
+
+La conexión con Google Sheets, la hoja compartida y los CSV funcionan igual que en el navegador. «Ver hoja» abre Google Sheets en el navegador predeterminado.
+
+### Android
+
+En Android Studio:
+
+1. Abre Android Studio y este proyecto: `android`.
+2. Ejecuta Gradle → `assembleDebug`, o usa `npm run android:apk`.
+3. Instala el APK generado en `android\app\build\outputs\apk\debug\`.
+
+Antes de compilar hace falta tener JDK y Android SDK configurados en el equipo. El proyecto Android ya fue generado y sincronizado con Capacitor. Los archivos CSV aparecen mediante el menú Compartir o Guardar de Android.

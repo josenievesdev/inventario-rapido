@@ -1,0 +1,54 @@
+{
+  "name": "inventario-rapido",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conteo de inventario para escritorio y Android",
+  "author": "José Nieves",
+  "main": "electron/main.js",
+  "scripts": {
+    "test": "node --test",
+    "icon:crear": "node electron/crear-icono.js",
+    "web:prepare": "node electron/copiar-web.js",
+    "electron": "electron .",
+    "electron:dist": "electron-builder --win",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run web:prepare && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:apk": "npm run android:sync && cd android && gradlew assembleDebug"
+  },
+  "build": {
+    "appId": "com.josenieves.inventario",
+    "productName": "Inventario Rapido",
+    "icon": "img/icono.ico",
+    "files": [
+      "index.html",
+      "css/**/*",
+      "img/**/*",
+      "js/**/*",
+      "apps-script/Codigo.gs",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Inventario-Rapido-${version}-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.4",
+    "@capacitor/browser": "^7.0.2",
+    "@capacitor/cli": "^7.4.4",
+    "@capacitor/core": "^7.4.4",
+    "@capacitor/filesystem": "^7.1.5",
+    "@capacitor/share": "^7.0.2",
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.6"
+  }
+}
