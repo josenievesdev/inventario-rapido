@@ -1,5 +1,6 @@
 /*
- * Vista de Siigo en la zona principal (F2 o «Siigo» en el panel): todo el catálogo, buscar en él y ver un producto.
+ * Vista de Siigo en la zona principal (F2 o «Siigo» en el panel): todo el catálogo, buscar en él y ver un producto
+ * con su precio en grande, como en la caja del supermercado. Desde el producto se pasa a contarlo o a escanear otro.
  * Solo consulta: no cambia nada aquí ni en Siigo.
  */
 (function (App) {
@@ -10,7 +11,11 @@
   const fechas = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" });
   const PASOS = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 };
   const BODEGAS_EN_LISTA = 3; // las demás se ven en el detalle
+  // La lista a todo el ancho (celular y tablet parada); acostado, el detalle va al lado. Igual que en siigo.css.
+  const apilado = globalThis.matchMedia ? matchMedia("(max-width: 940px)") : null;
+  const acostado = globalThis.matchMedia ? matchMedia("(max-width: 940px) and (max-height: 520px) and (orientation: landscape)") : null;
   let campo, titulos, lista, cajaLista, cuenta, detalle, estadoTexto, boton, enlace, entrada, cifra;
+  let hoja, hojaCuerpo, hojaTitulo, hojaPie; // con el dedo y la lista a todo el ancho, el producto sube en una hoja sobre la lista
   let encontrados = [];  // todos los que coinciden, en orden
   let dibujados = 0;     // cuántos de ellos ya están en la lista: 7.000 filas de una vez trabarían la pantalla
   let columnas = [];     // las de la lista actual
@@ -31,6 +36,10 @@
     enlace = buscar("#siigo-hoja");
     entrada = buscar("#ver-siigo");
     cifra = buscar("#res-siigo");
+    hoja = buscar("#hoja-siigo");
+    hojaCuerpo = buscar("#hs-cuerpo");
+    hojaTitulo = buscar("#hs-titulo");
+    hojaPie = buscar("#hs-pie");
     entrada.addEventListener("click", () => App.vistas.ir("siigo"));
     campo.addEventListener("input", () => {
       pendiente = true;
@@ -38,6 +47,8 @@
       reloj = setTimeout(buscarAhora, 80);
     });
     campo.addEventListener("keydown", alPulsar);
+    campo.addEventListener("pointerdown", traerTeclado);
+    campo.addEventListener("blur", () => campo.removeAttribute("inputmode"));
     lista.addEventListener("mousedown", (evento) => evento.preventDefault()); // el cursor se queda en el buscador
     lista.addEventListener("click", (evento) => {
       const opcion = evento.target.closest("[data-indice]");
@@ -47,6 +58,13 @@
       if (lista.scrollTop + lista.clientHeight > lista.scrollHeight - 400) dibujarHasta(dibujados + App.ajustes.filasSiigo);
     }, { passive: true });
     boton.addEventListener("click", actualizar);
+    buscar("#hs-cerrar").addEventListener("click", () => hoja.close());
+    hoja.addEventListener("click", (evento) => { if (evento.target === hoja && App.dom.fuera(hoja, evento)) hoja.close(); }); // toque en el fondo oscuro
+    hoja.addEventListener("keydown", escribirConHoja);
+    // Cerrada con ✕, Esc, el fondo o «atrás»: el producto deja de estar elegido. Si se cerró al girar la pantalla, sigue en el panel.
+    hoja.addEventListener("close", () => { if (elegido >= 0 && enHoja()) elegir(-1); });
+    [apilado, acostado].forEach((consulta) => consulta && consulta.addEventListener("change", cambioDeForma));
+    App.tactil.alCambiar(cambioDeForma);
     App.vistas.alCambiar(alCambiarVista);
     [App.siigo, App.copiaSiigo, App.sincronizador].forEach((fuente) => fuente.alCambiar(() => {
       pintarCifra();
@@ -58,16 +76,30 @@
   function alCambiarVista() {
     const activa = App.vistas.esSiigo();
     entrada.setAttribute("aria-pressed", String(activa));
-    if (!activa) return;
+    if (!activa) {
+      if (hoja.open) hoja.close();
+      return;
+    }
     pintar();
     // Pregunta a la hoja si hay un catálogo más nuevo; después de un error, siempre.
     App.siigo.revisar({ ya: Boolean(App.siigo.estado().error) });
   }
 
-  /** El cursor al buscador, con lo escrito seleccionado: lo que se escriba lo reemplaza. */
-  function enfocar() {
+  /**
+   * El cursor al buscador, con lo escrito seleccionado: lo que se escriba lo reemplaza.
+   * sinTeclado: para un lector de códigos de barras (escribe como un teclado): no sale el del sistema.
+   */
+  function enfocar({ sinTeclado = false } = {}) {
+    if (sinTeclado) campo.setAttribute("inputmode", "none");
     campo.focus();
     campo.select();
+  }
+
+  /** Tocar el buscador trae el teclado del sistema, aunque el lector haya escrito sin él. */
+  function traerTeclado() {
+    if (campo.getAttribute("inputmode") !== "none") return;
+    campo.removeAttribute("inputmode");
+    if (document.activeElement === campo) campo.blur(); // el toque lo vuelve a enfocar, ya con teclado
   }
 
   function catalogo() {
@@ -139,6 +171,11 @@
     } else if (evento.key === "Enter") {
       evento.preventDefault();
       if (pendiente) buscarAhora();
+      // Con el dedo: si quedó uno solo (un código leído, por ejemplo) se abre; si no, se guarda el teclado para ver la lista.
+      if (App.tactil.activo()) {
+        if (encontrados.length === 1) elegir(0);
+        else campo.blur();
+      }
     } else if (evento.key === "Escape") {
       evento.preventDefault(); // con texto, Esc borra la búsqueda; sin texto, vuelve al conteo
       if (!campo.value) { App.vistas.ir("inventario"); return; }
@@ -165,7 +202,8 @@
     lista.scrollTop = 0;
     contar(actual);
     const mismo = antes ? encontrados.findIndex((p) => p.id === antes.id && p.codigo === antes.codigo) : -1;
-    elegir(Math.max(mismo, 0));
+    // Con el dedo el detalle sale al tocar un producto: así la lista tiene todo el alto.
+    elegir(App.tactil.activo() ? mismo : Math.max(mismo, 0));
   }
 
   /** Agrega filas a la lista hasta tener «cantidad» (o todas). */
@@ -217,7 +255,7 @@
   function elegir(indice) {
     const anterior = buscar('[aria-selected="true"]', lista);
     if (anterior) anterior.setAttribute("aria-selected", "false");
-    if (!encontrados.length) {
+    if (!encontrados.length || indice < 0) {
       elegido = -1;
       campo.removeAttribute("aria-activedescendant");
       pintarDetalle(null);
@@ -227,36 +265,152 @@
     if (elegido >= dibujados) dibujarHasta(elegido + App.ajustes.filasSiigo); // bajó con las flechas más allá de lo dibujado
     const nodo = lista.children[elegido];
     nodo.setAttribute("aria-selected", "true");
-    nodo.scrollIntoView({ block: "nearest" });
     campo.setAttribute("aria-activedescendant", nodo.id);
     pintarDetalle(encontrados[elegido]);
+    nodo.scrollIntoView({ block: "nearest" }); // después del detalle: en el celular, al salir el detalle la lista se achica
   }
 
-  /* ---------- Detalle ---------- */
+  /* ---------- Detalle: en el panel de al lado o en una hoja que sube ---------- */
+
+  /** Con el dedo y la lista a todo el ancho, el producto sube en una hoja aparte: debajo de la lista se confundía con ella. */
+  function enHoja() {
+    return App.tactil.activo() && Boolean(apilado && apilado.matches) && !(acostado && acostado.matches);
+  }
 
   function pintarDetalle(producto) {
-    detalle.toggleAttribute("data-vacio", !producto);
-    detalle.scrollTop = 0; // cada producto se ve desde arriba
-    if (!producto) {
+    const enLaHoja = Boolean(producto) && enHoja() && App.vistas.esSiigo();
+    if (!enLaHoja && hoja.open) hoja.close();
+    detalle.toggleAttribute("data-vacio", !producto || enLaHoja);
+    if (!producto || enLaHoja) {
       detalle.replaceChildren(crear("p", { clase: "siigo-sin-eleccion", texto: "Aquí se ven las existencias y los precios del producto elegido." }));
-      return;
     }
+    if (!producto) return;
+    const destino = enLaHoja ? hojaCuerpo : detalle;
+    destino.replaceChildren(...contenido(producto, enLaHoja));
+    destino.scrollTop = 0; // cada producto se ve desde arriba
+    if (enLaHoja) hojaPie.replaceChildren(...acciones(producto)); // en la hoja, los botones quedan fijos abajo
+    if (enLaHoja && !hoja.open) abrirHoja();
+  }
+
+  function abrirHoja() {
+    if (document.activeElement === campo) campo.blur(); // si no, al cerrar la hoja el foco vuelve al buscador y sale el teclado
+    hoja.showModal();
+    hojaTitulo.focus({ preventScroll: true });
+  }
+
+  /** Se giró la pantalla o cambió su tamaño: el producto elegido pasa de la hoja al panel de al lado, o al revés. */
+  function cambioDeForma() {
+    if (elegido < 0) return;
+    if (enHoja() && !App.vistas.esSiigo()) elegir(-1); // la hoja no sale sola encima del conteo
+    else pintarDetalle(encontrados[elegido]);
+  }
+
+  /** Con la hoja abierta, escribir (o leer un código de barras) cierra la hoja y vuelve a buscar. */
+  function escribirConHoja(evento) {
+    const tecla = String(evento.key || "");
+    if (evento.isComposing || evento.ctrlKey || evento.metaKey || evento.altKey || tecla.length !== 1 || tecla === " ") return;
+    hoja.close();
+    enfocar({ sinTeclado: true }); // la tecla cae en el buscador
+  }
+
+  /**
+   * Lo que se ve de un producto: el nombre, el precio en grande, las existencias y, en el panel, los botones.
+   * En la hoja, el nombre la titula y los botones van fijos abajo (hs-pie).
+   */
+  function contenido(producto, enLaHoja) {
     const actual = buscadoEn;
     const claves = [["Código", producto.codigo], ["Ref.", producto.referencia], ["Barras", producto.barras]].filter(([, valor]) => valor);
-    const iva = [{ "Sí": "Con IVA incluido", "No": "Sin IVA" }[producto.conIva], producto.impuestos].filter(Boolean).join(" · ");
-    detalle.replaceChildren(
-      crear("h3", { texto: producto.nombre || "(sin nombre)" }),
+    const nodos = [];
+    if (App.tactil.activo() && !enLaHoja) {
+      const cerrar = crear("button", { clase: "cerrar siigo-cerrar", type: "button", "aria-label": "Cerrar el detalle" }, App.dom.icono("cerrar"));
+      cerrar.addEventListener("click", () => elegir(-1));
+      nodos.push(cerrar);
+    }
+    nodos.push(
+      crear(enLaHoja ? "h2" : "h3", { id: enLaHoja ? "hs-nombre" : null, texto: producto.nombre || "(sin nombre)" }),
       crear("p", { clase: "siigo-claves" }, ...claves.map(([nombre, valor]) => crear("span", {}, nombre + " ", crear("b", { texto: valor })))),
+      ...(actual.listas.length ? [precio(producto, actual)] : []),
       crear("h4", { texto: "Existencias" }),
-      pares("cantidades", [["Disponible", cantidad(producto.disponible)], ...actual.bodegas.map((bodega, k) => [bodega.nombre, cantidad(producto.bodegas[k])])]),
-      ...(actual.listas.length ? [
-        crear("h4", {}, "Precios", ...(iva ? [crear("small", { texto: iva })] : [])),
-        pares("cantidades", actual.listas.map((lista, k) => [lista.nombre, dinero(producto.precios[k])]))
-      ] : []),
+      existencias(producto, actual),
+      ...(enLaHoja ? [] : [crear("div", { clase: "siigo-acciones" }, ...acciones(producto))]),
       pares("datos", [["Grupo", producto.grupo], ["Tipo", producto.tipo], ["Unidad", producto.unidad], ["Activo", producto.activo],
         ["Controla inventario", producto.controla], ["Marca", producto.marca], ["Modelo", producto.modelo],
         ["Creado", fecha(producto.creado)], ["Última modificación", fecha(producto.modificado)]].filter(([, valor]) => valor))
     );
+    return nodos;
+  }
+
+  /** El precio, grande como en la etiqueta: el de la primera lista que lo tenga; las demás listas, debajo. */
+  function precio(producto, actual) {
+    const iva = [{ "Sí": "IVA incluido", "No": "Sin IVA" }[producto.conIva], producto.impuestos].filter(Boolean).join(" · ");
+    const listas = actual.listas.map((lista, k) => ({ nombre: lista.nombre, valor: producto.precios[k] }));
+    const principal = listas.find((lista) => lista.valor !== null && lista.valor !== undefined);
+    if (!principal) {
+      return crear("section", { clase: "siigo-precio", "aria-label": "Precio", "data-sin": "" },
+        crear("p", { clase: "sp-rotulo", texto: "Precio" }),
+        crear("p", { clase: "sp-valor", texto: "Sin precio en Siigo" }));
+    }
+    const otras = listas.filter((lista) => lista !== principal);
+    return crear("section", { clase: "siigo-precio", "aria-label": "Precio" },
+      crear("p", { clase: "sp-rotulo", texto: principal.nombre }),
+      crear("p", { clase: "sp-valor" }, crear("span", { clase: "sp-signo", texto: "$" }), mostrar(principal.valor)),
+      ...(iva ? [crear("p", { clase: "sp-nota", texto: iva })] : []),
+      ...(otras.length ? [pares("sp-otros", otras.map((lista) => [lista.nombre, dinero(lista.valor)]))] : []));
+  }
+
+  /** Lo disponible y cada bodega. En cero o menos, «Agotado». */
+  function existencias(producto, actual) {
+    const lista = pares("cantidades", [["Disponible", cantidad(producto.disponible)], ...actual.bodegas.map((bodega, k) => [bodega.nombre, cantidad(producto.bodegas[k])])]);
+    if (producto.disponible !== null && producto.disponible <= 0) {
+      const disponible = lista.firstElementChild;
+      disponible.toggleAttribute("data-agotado", true);
+      buscar("dd", disponible).append(crear("small", { texto: "Agotado" }));
+    }
+    return lista;
+  }
+
+  /** Contar este producto y, si hay cámara, escanear otro: el principal es seguir escaneando. Rótulos cortos: caben dos en un celular. */
+  function acciones(producto) {
+    const contado = producto.codigo && App.inventario.todos().find((p) => p.siigo === producto.codigo);
+    const escanear = Boolean(App.camara && App.camara.disponible());
+    const contar = crear("button", { clase: "boton" + (escanear ? "" : " principal"), type: "button",
+      title: contado ? "Ya contado: " + mostrar(contado.stock) + ". Corregir el conteo" : "Contar este producto" },
+      App.dom.icono("caja"), crear("span", { texto: contado ? "Corregir (" + mostrar(contado.stock) + ")" : "Contar" }));
+    contar.addEventListener("click", () => contarProducto(producto));
+    if (!escanear) return [contar];
+    const otro = crear("button", { clase: "boton principal", type: "button" }, App.dom.icono("escanear"), crear("span", { texto: "Escanear otro" }));
+    otro.addEventListener("click", escanearOtro);
+    return [contar, otro];
+  }
+
+  /** Al conteo, con este producto: con el dedo se abre su hoja de conteo; con teclado, la fila nueva. */
+  function contarProducto(producto) {
+    if (hoja.open) hoja.close();
+    if (App.tactil.activo()) App.vistas.cambiar("inventario");
+    else App.vistas.ir("inventario");
+    App.sugerencias.contar(producto);
+  }
+
+  function escanearOtro() {
+    if (hoja.open) hoja.close();
+    App.camara.abrir();
+  }
+
+  /**
+   * Un producto que leyó la cámara: se busca lo leído y queda elegido (con el dedo y la lista a todo el ancho, en su hoja).
+   * Sin producto (varios tienen ese código), queda la lista para elegir.
+   */
+  function verLeido(producto, texto) {
+    campo.value = texto;
+    buscarAhora();
+    let indice = producto ? encontrados.indexOf(producto) : -1;
+    if (producto && indice < 0) { // se encontró como UPC-A ↔ EAN-13: se busca por su código
+      campo.value = producto.codigo;
+      buscarAhora();
+      indice = encontrados.indexOf(producto);
+    }
+    if (indice >= 0) elegir(indice);
+    if (!App.tactil.activo()) enfocar();
   }
 
   function pares(clase, filas) {
@@ -273,5 +427,5 @@
     return valor && !Number.isNaN(valor.getTime()) ? fechas.format(valor) : "";
   }
 
-  App.vistaSiigo = { montar, enfocar };
+  App.vistaSiigo = { montar, enfocar, verLeido };
 })(globalThis.App = globalThis.App || {});

@@ -28,6 +28,16 @@ También trae una copia del catálogo de Siigo a la pestaña «Siigo» y la mues
 | Desde la aplicación: una descarga a la vez y una cada 10 minutos | Quien tenga la URL `/exec` no puede gastar el límite de Siigo |
 | La aplicación guarda su copia del catálogo en una base aparte (IndexedDB) | Pesa uno o dos megas; al abrir la aplicación o la vista de Siigo solo pregunta si la hoja tiene una más nueva |
 | Siigo es otra vista de la zona principal, no filas del inventario | El conteo exige stock contado y va a la pestaña Inventario; 7.000 productos de Siigo ahí mezclarían el catálogo con lo contado |
+| Con el dedo y la lista a todo el ancho, el producto de Siigo sube en una hoja aparte | Debajo de la lista se confundía con ella (probado en un celular) y dejaba ver solo dos productos |
+| Con el dedo (celular y tablet) se cuenta en una hoja con teclado de números propio | El teclado del sistema tapaba media pantalla y salía solo cada vez que se guardaba; el de números no tapa nada y suma montones (20 + 8 + 3) |
+| El modo táctil se decide con `pointer: coarse`, no con el ancho | Una tablet acostada es ancha pero se usa con el dedo; una ventana angosta del computador se sigue usando con el teclado |
+| La cámara lee con el `BarcodeDetector` del navegador si trae EAN-13 y Code 128 (Android); si no, con zxing-wasm | iPhone, Windows y Electron no lo traen. El nativo es más rápido y no carga 1,3 MB |
+| zxing va en `js/vendor`, con el `.wasm` dentro de un `.js` en base64, y se le entrega ya leído (`wasmBinary`) | Con doble clic (`file://`) el navegador no deja leer un `.wasm` suelto, y sin `wasmBinary` zxing lo busca en un CDN. Así funciona sin internet en el navegador, Electron y Capacitor |
+| `js/vendor` no está en `index.html`: `camara.js` lo carga la primera vez que se abre la cámara | Abrir la aplicación no se vuelve más lento |
+| Solo se lee lo que está dentro del recuadro (con un margen), reducido a 960 px de ancho | Un código suelto en otra parte de la imagen no se lee, y un celular modesto lee cada cuadro a tiempo |
+| Un código sin dígito de control (Code 39, Codabar…) tiene que salir igual en dos cuadros seguidos | Esos formatos no se autocomprueban: un solo cuadro borroso podía dar otro producto |
+| Con el dedo, en Conteo, al guardar la hoja la cámara vuelve sola, y el código recién contado no se relee mientras siga enfrente | Se cuenta un estante seguido sin tocar «Escanear» cada vez, y sin contar dos veces el mismo producto |
+| Lo leído se busca exacto (`catalogo.porLectura`): código de barras, código o referencia, y el UPC-A también como EAN-13 con un 0 delante | Una lectura no debe abrir un producto parecido. Si varios comparten el código, se muestra la lista |
 
 ## Capas
 
@@ -56,7 +66,9 @@ inventario-rapido/
 │  ├─ avisos.css           mensajes, globo de error y avisos
 │  ├─ dialogos.css         ventanas
 │  ├─ siigo.css            vista de Siigo (F2)
-│  └─ movil.css            celular y tableta
+│  ├─ movil.css            celular y tableta parada: barra de abajo, filtros con nombre, tarjetas
+│  ├─ tactil.css           con el dedo: hoja de conteo, teclado de números y menú «Más»
+│  └─ camara.css           el botón «Escanear» y la cámara con su recuadro
 ├─ js/
 │  ├─ configuracion/
 │  │  ├─ columnas.js       las casillas, en orden
@@ -70,6 +82,8 @@ inventario-rapido/
 │  │  ├─ csv.js            respaldo
 │  │  ├─ catalogo.js       catálogo de Siigo: armarlo, buscar y las diferencias con lo contado
 │  │  ├─ precios.js        precios de venta: compra × IVA × ganancia
+│  │  ├─ cuenta.js         el teclado de números de la hoja de conteo (20 + 8 + 3)
+│  │  ├─ lecturas.js       qué códigos de la cámara valen: dígito de control, dos cuadros y no repetir
 │  │  └─ eventos.js        avisos entre módulos
 │  ├─ datos/
 │  │  ├─ almacen.js        guardado en el navegador y unión de las dos copias
@@ -86,6 +100,9 @@ inventario-rapido/
 │  │  ├─ frente.js         columnas En Siigo y Diferencia (contado − Siigo)
 │  │  ├─ sugerencias.js    buscar en Siigo para contar: arriba y en la casilla Producto
 │  │  ├─ ficha.js          ficha del producto en que está el cursor
+│  │  ├─ tactil.js         ¿se usa con el dedo? marca <html data-tactil>
+│  │  ├─ hoja-conteo.js    contar con el dedo: el producto completo y un teclado de números
+│  │  ├─ navegacion.js     barra de abajo y menú «Más» del celular
 │  │  ├─ teclado.js        Enter, Tab, flechas y atajos
 │  │  ├─ celdas.js         las casillas
 │  │  ├─ filtros.js        filtros del panel (todos, con stock, en cero)
@@ -93,9 +110,11 @@ inventario-rapido/
 │  │  ├─ mensajes.js       mensajes, globo de error y sonido
 │  │  ├─ dialogos.js       borrar, conexión y atajos
 │  │  ├─ vistas.js         qué muestra la zona principal: el conteo o Siigo
-│  │  ├─ siigo.js          vista de Siigo: todo el catálogo, buscar y ver un producto
+│  │  ├─ siigo.js          vista de Siigo: todo el catálogo, buscar y ver un producto (al lado o, con el dedo, en una hoja)
+│  │  ├─ camara.js         escanear con la cámara: encenderla, leer el recuadro y llevar al producto
 │  │  ├─ descarga.js       CSV de respaldo y CSV de diferencias para el contador
 │  │  └─ dom.js            crear y buscar elementos
+│  ├─ vendor/              zxing-wasm 3.1.9 sin cambios, su .wasm en base64 y LICENCIAS.txt (MIT y Apache-2.0)
 │  └─ inicio.js            une todo
 ├─ apps-script/Codigo.gs   lo único que se pega en Google
 ├─ pruebas/                node --test (con una hoja y un Siigo simulados)
@@ -177,9 +196,22 @@ Una bodega o lista nueva en Siigo aparece como columna nueva en la siguiente act
 - **Color:** berenjena (`--marca`) para la estructura, pistacho (`--pistacho`) solo para señalar dónde se está. Verde, ámbar y vino se reservan para estados. Todos los pares cumplen contraste AA.
 - **Letra:** Segoe UI para leer; Bahnschrift (tipo DIN, incluida en Windows) para cifras, códigos y títulos.
 - **Texto mínimo:** los estados son iconos con su nombre al pasar el mouse; los errores salen en la casilla.
-- **Sin desplazamiento de página:** solo se mueve la lista. En pantallas bajas el panel se aprieta; bajo 1180 px se angosta y bajo 940 px pasa arriba.
+- **Sin desplazamiento de página:** solo se mueve la lista. En pantallas bajas el panel se aprieta; bajo 1180 px se angosta, con el nombre debajo de cada ícono, y bajo 940 px pasa a la barra de abajo (Conteo · Siigo · Más).
+- **Con el dedo:** nada abre solo el teclado del sistema. Tocar un producto (en el buscador o en la lista) abre la hoja de conteo, con teclas grandes. Con un lector de códigos de barras, lo leído cae en el buscador sin abrir el teclado y, si el código es exacto, abre la hoja de una vez.
+- **La cámara:** el video llena la pantalla y afuera del recuadro se oscurece. El recuadro se achica a lo que dejan libre la cabecera y el pie, así un aviso abajo nunca lo tapa; con el celular acostado, el aviso va al lado. Leer da bip, vibración, un destello y ✓.
 
 Los colores están al inicio de `css/base.css`.
+
+### La cámara empaquetada
+
+| Dónde | Qué necesita |
+|---|---|
+| Navegador | `https` o `file://`: si no, `getUserMedia` no existe y la aplicación lo explica |
+| Electron (Windows) | Nada: sin `setPermissionRequestHandler`, Electron presta la cámara. Si algún día se agrega uno, debe dejar pasar `media`; si se agrega una CSP, necesita `'wasm-unsafe-eval'` para zxing |
+| Android (Capacitor) | `<uses-permission android:name="android.permission.CAMERA" />` y `<uses-feature android:name="android.hardware.camera" android:required="false" />` en el manifiesto. Capacitor pide el permiso al abrir la cámara. **Todavía no están** |
+| iOS (Capacitor, desde una Mac) | `NSCameraUsageDescription` en `Info.plist` |
+
+`electron/copiar-web.js` copia `js` completa, así que `js/vendor` viaja en los dos paquetes.
 
 ## Agregar una columna
 

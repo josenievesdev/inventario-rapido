@@ -14,7 +14,7 @@
       const ventana = boton.closest("dialog");
       boton.addEventListener("click", () => cerrar(ventana));
       ventana.addEventListener("cancel", (evento) => { evento.preventDefault(); cerrar(ventana); });
-      ventana.addEventListener("click", (evento) => { if (evento.target === ventana && fuera(ventana, evento)) cerrar(ventana); });
+      ventana.addEventListener("click", (evento) => { if (evento.target === ventana && App.dom.fuera(ventana, evento)) cerrar(ventana); });
     });
   }
 
@@ -22,12 +22,6 @@
   function cerrar(ventana) {
     if (ventana.open) ventana.close();
     App.captura.enfocar();
-  }
-
-  /** Clic en el fondo oscuro. */
-  function fuera(ventana, { clientX, clientY }) {
-    const sitio = ventana.getBoundingClientRect();
-    return clientX < sitio.left || clientX > sitio.right || clientY < sitio.top || clientY > sitio.bottom;
   }
 
   function abrirAtajos() {
@@ -85,6 +79,7 @@
     campo.value = google.url;
     error.textContent = "";
     conexion.showModal();
+    if (App.tactil.activo()) return; // con el dedo, el teclado sale al tocar la casilla
     campo.focus();
     campo.select();
   }

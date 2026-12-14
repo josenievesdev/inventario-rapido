@@ -97,6 +97,7 @@
   function crearFila(producto) {
     const tr = crear("tr", { "data-id": producto.id });
     const codigo = crear("span", { clase: "codigo" });
+    const claves = crear("span", { clase: "claves-fila", "aria-hidden": "true" }); // en la tarjeta del celular: Siigo y SKU junto al código
     const estado = crear("span", { clase: "marca-estado", role: "img" });
     const borrar = crear("button", { clase: "borrar", type: "button", tabindex: "-1", title: "Borrar" }, icono("borrar"));
     const celdas = App.columnas.map((columna) => App.celdas.nueva(columna, "", { tabindex: "-1" }));
@@ -106,12 +107,12 @@
     const nombre = crear("span", { clase: "nombre-completo", "aria-hidden": "true" });
     tds[App.columnas.findIndex((columna) => columna.clave === "nombre")].append(nombre);
     tr.append(
-      crear("td", { clase: "fijo identidad" }, codigo),
+      crear("td", { clase: "fijo identidad" }, codigo, claves),
       ...tds,
       crear("td", { clase: "fijo situacion" }, estado),
       crear("td", { clase: "fijo accion" }, borrar)
     );
-    const fila = { tr, codigo, estado, celdas, frente, borrar, nombre, producto: null, firma: "" };
+    const fila = { tr, codigo, claves, estado, celdas, frente, borrar, nombre, producto: null, firma: "" };
     filas.set(producto.id, fila);
     return fila;
   }
@@ -121,6 +122,7 @@
     fila.producto = producto;
     fila.codigo.textContent = producto.codigo;
     fila.nombre.textContent = producto.nombre;
+    fila.claves.textContent = [["Siigo", producto.siigo], ["SKU", producto.sku]].filter(([, valor]) => valor).map((par) => " · " + par.join(" ")).join("");
     fila.borrar.setAttribute("aria-label", "Borrar " + producto.codigo + " " + producto.nombre);
     fila.tr.classList.toggle("sin-stock", producto.stock === 0);
     fila.celdas.forEach((celda, i) => {
@@ -254,17 +256,20 @@
     if (boton) { borrar(boton.closest("tr").dataset.id); return; }
     // Clic en cualquier parte de la fila (código, En Siigo, Diferencia…): se elige esa fila y la ficha la muestra.
     const tr = evento.target.closest("tr[data-id]");
-    if (tr && !evento.target.closest("input, button") && !getSelection().toString()) App.celdas.enfocar(App.celdas.enFila(tr, "stock"));
+    if (!tr) return;
+    if (App.tactil.activo()) { App.hojaConteo.abrirProducto(tr.dataset.id); return; } // con el dedo: la hoja de conteo
+    if (!evento.target.closest("input, button") && !getSelection().toString()) App.celdas.enfocar(App.celdas.enFila(tr, "stock"));
   }
 
+  /** Pide confirmar. La fila puede no estar dibujada (desde la hoja de conteo, con otro filtro). */
   async function borrar(id) {
     const producto = App.inventario.obtener(id);
+    if (!producto) return;
     const fila = filas.get(id);
-    if (!producto || !fila) return;
-    const activa = fila.tr.contains(document.activeElement) ? document.activeElement : null;
+    const activa = fila && fila.tr.contains(document.activeElement) ? document.activeElement : null;
     const clave = activa && activa.dataset.clave;
     const acepta = await App.dialogos.confirmarBorrado(producto);
-    const vecina = fila.tr.nextElementSibling || fila.tr.previousElementSibling;
+    const vecina = fila && (fila.tr.nextElementSibling || fila.tr.previousElementSibling);
     if (acepta && App.inventario.obtener(id)) {
       try {
         App.inventario.borrar(id);
@@ -274,7 +279,7 @@
         App.mensajes.error("Sin espacio en el navegador");
       }
     }
-    const destino = fila.tr.isConnected ? fila.tr : vecina;
+    const destino = fila && fila.tr.isConnected ? fila.tr : vecina;
     const celda = clave && destino && destino.isConnected ? App.celdas.enFila(destino, clave) : null;
     if (celda) App.celdas.enfocar(celda);
     else App.captura.enfocar();
@@ -289,9 +294,9 @@
     return tr.nextElementSibling;
   }
 
-  /** Revela un conteo anterior aunque esté fuera del filtro o de la página visible. */
-  function irA(id, clave) {
-    if (!App.inventario.obtener(id)) return;
+  /** Deja a la vista un conteo aunque esté fuera del filtro o de la página visible. Devuelve su fila, o null. */
+  function revelar(id) {
+    if (!App.inventario.obtener(id)) return null;
     if (!filas.has(id)) App.filtros.limpiar();
     if (!filas.has(id)) {
       const indice = App.consultas.ordenar(App.inventario.todos()).findIndex((producto) => producto.id === id);
@@ -299,8 +304,16 @@
       pintar();
     }
     const fila = filas.get(id);
-    if (fila) App.celdas.enfocar(App.celdas.enFila(fila.tr, clave));
+    if (!fila) return null;
+    fila.tr.scrollIntoView({ block: "nearest" });
+    return fila.tr;
   }
 
-  App.tabla = { montar, casillas, pintar, pintarEstados, resaltar, confirmar, deshacer, estaEditada, borrar, primera, siguiente, irA };
+  /** Revela el conteo y pone el cursor en esa casilla. */
+  function irA(id, clave) {
+    const tr = revelar(id);
+    if (tr) App.celdas.enfocar(App.celdas.enFila(tr, clave));
+  }
+
+  App.tabla = { montar, casillas, pintar, pintarEstados, resaltar, confirmar, deshacer, estaEditada, borrar, primera, siguiente, irA, revelar };
 })(globalThis.App = globalThis.App || {});

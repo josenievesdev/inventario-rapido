@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover">
   <meta name="theme-color" content="#2a1533">
   <title>Inventario</title>
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="css/ficha.css">
   <link rel="stylesheet" href="css/siigo.css">
   <link rel="stylesheet" href="css/movil.css">
+  <link rel="stylesheet" href="css/tactil.css">
+  <link rel="stylesheet" href="css/camara.css">
 </head>
 <body>
   <svg class="iconos" aria-hidden="true" width="0" height="0">
@@ -35,6 +37,11 @@
     <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
     <symbol id="i-diferencia" viewBox="0 0 24 24"><path d="M12 4.500v6M9 7.500h6M9 16.500h6"/><rect x="3.500" y="3.500" width="17" height="17" rx="3"/></symbol>
     <symbol id="i-libro" viewBox="0 0 24 24"><path d="M12 6.800c-1.600-1.300-4-2-7.500-2v12.900c3.500 0 5.900.7 7.500 2 1.600-1.300 4-2 7.500-2V4.800c-3.500 0-5.900.7-7.500 2Z"/><path d="M12 6.800v12.900"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3.4"/></symbol>
+    <symbol id="i-retroceso" viewBox="0 0 24 24"><path d="M9.200 5.500h10.300a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H9.200L3.500 12l5.700-6.500Z"/><path d="m12.300 9.500 5 5M17.300 9.500l-5 5"/></symbol>
+    <symbol id="i-escanear" viewBox="0 0 24 24"><path d="M3.500 8.500V6A2.500 2.500 0 0 1 6 3.500h2.500M15.500 3.500H18A2.500 2.500 0 0 1 20.500 6v2.500M20.500 15.500V18a2.500 2.500 0 0 1-2.500 2.500h-2.500M8.500 20.500H6A2.500 2.500 0 0 1 3.500 18v-2.500"/><path d="M7.500 8.500v7M11.300 8.500v7M16.500 8.500v7" stroke-width="2"/><path d="M9.400 8.500v7M13.400 8.500v7M14.800 8.500v7" stroke-width="1"/></symbol>
+    <symbol id="i-linterna" viewBox="0 0 24 24"><path d="M7.500 3.500h9v3l-2 3.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-2a1.500 1.500 0 0 1-1.500-1.500V10l-2-3.500Z"/><path d="M7.500 6.500h9M12 13v2"/></symbol>
+    <symbol id="i-cambiar-camara" viewBox="0 0 24 24"><path d="M3.500 8.500A1.500 1.500 0 0 1 5 7h2.200l1.600-2.500h6.400L16.800 7H19a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 19 19H5a1.500 1.500 0 0 1-1.500-1.500Z"/><path d="M9.200 12.300a3 3 0 0 1 5.300-1.500M14.800 14.100a3 3 0 0 1-5.300 1.500"/><path d="M14.700 9.100v1.900h-1.900M9.300 17.300v-1.900h1.900"/></symbol>
   </svg>
 
   <p id="sin-carga">No se pudo abrir. Copia la carpeta completa, descomprímela si viene en ZIP y abre index.html con Chrome o Edge.</p>
@@ -74,10 +81,12 @@
 
     <main class="trabajo">
       <header class="cabecera">
+        <div class="marca-movil"><img src="img/icono.svg" alt="" width="32" height="32"><span>Inventario</span></div>
         <div id="buscador-inventario" class="buscador">
           <svg aria-hidden="true"><use href="#i-buscar"/></svg>
           <input id="buscar" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar producto para contar" aria-label="Buscar en el catálogo descargado de Siigo por nombre, código, referencia o código de barras">
           <kbd aria-hidden="true">Ctrl F</kbd>
+          <button id="buscar-limpiar" class="limpiar" type="button" aria-label="Borrar la búsqueda"><svg><use href="#i-cerrar"/></svg></button>
         </div>
         <div id="buscador-siigo" class="buscador" hidden>
           <svg aria-hidden="true"><use href="#i-buscar"/></svg>
@@ -85,9 +94,18 @@
             autocomplete="off" spellcheck="false" placeholder="Buscar en Siigo" aria-label="Buscar en Siigo por nombre, código o referencia de la caja">
           <kbd aria-hidden="true">Ctrl F</kbd>
         </div>
+        <!-- Leer el código de barras con la cámara. En el celular flota sobre la barra de abajo. -->
+        <button id="escanear" class="escanear" type="button" hidden><svg aria-hidden="true"><use href="#i-escanear"/></svg><span>Escanear</span></button>
         <span id="conteo" class="conteo" aria-live="polite"></span>
         <button id="boton-google" class="google" type="button"><span class="punto" aria-hidden="true"></span><span id="texto-google"></span></button>
       </header>
+
+      <!-- Celular: los filtros del panel, con su nombre. -->
+      <div id="chips" class="chips" role="group" aria-label="Filtrar el conteo">
+        <button type="button" data-filtro="todos"><span>Todos</span><b>0</b></button>
+        <button type="button" data-filtro="conStock"><span>Con stock</span><b>0</b></button>
+        <button type="button" data-filtro="sinStock"><span>En cero</span><b>0</b></button>
+      </div>
 
       <div id="avisos" class="avisos"></div>
 
@@ -120,9 +138,16 @@
           <ul id="siigo-resultados" role="listbox" aria-label="Productos de Siigo"></ul>
           <p id="siigo-cuenta" class="siigo-cuenta" aria-live="polite"></p>
         </div>
-        <section id="siigo-detalle" class="siigo-detalle" aria-label="Producto elegido" data-vacio></section>
+        <section id="siigo-detalle" class="siigo-detalle siigo-producto" aria-label="Producto elegido" data-vacio></section>
       </section>
     </main>
+
+    <!-- Celular: las secciones abajo, al alcance del pulgar, con su nombre. -->
+    <nav id="barra-abajo" class="barra-abajo" aria-label="Secciones">
+      <button type="button" data-ir="inventario"><svg><use href="#i-caja"/></svg><span>Conteo</span></button>
+      <button type="button" data-ir="siigo"><svg><use href="#i-libro"/></svg><span>Siigo</span></button>
+      <button id="abrir-mas" type="button" aria-haspopup="dialog"><svg><use href="#i-mas"/></svg><span>Más</span></button>
+    </nav>
   </div>
 
   <div id="mensaje" role="status" aria-live="polite"></div>
@@ -183,6 +208,116 @@
     </dl>
   </dialog>
 
+  <!-- Celular: lo que en el computador está en el panel de la izquierda. -->
+  <dialog id="dialogo-mas" class="dialogo hoja-abajo" aria-labelledby="mas-titulo">
+    <header>
+      <div>
+        <h2 id="mas-titulo" tabindex="-1">Inventario</h2>
+        <p id="mas-hoja" class="mas-hoja"></p>
+      </div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
+    </header>
+    <dl class="mas-cifras">
+      <div><dt>Unidades contadas</dt><dd id="mas-unidades">0</dd></div>
+      <div><dt>Valor de compra</dt><dd id="mas-valor">$0</dd></div>
+    </dl>
+    <div class="mas-acciones">
+      <a id="mas-ver-hoja" class="mas-accion" target="_blank" rel="noopener noreferrer" hidden><svg><use href="#i-hoja"/></svg><span>Ver la hoja de Google<small>La pestaña Inventario</small></span></a>
+      <button class="mas-accion" type="button" data-hace="descargar"><svg><use href="#i-bajar"/></svg><span>Descargar CSV<small>Copia de todo el conteo</small></span></button>
+      <button class="mas-accion" type="button" data-hace="descargar-diferencias"><svg><use href="#i-diferencia"/></svg><span>Diferencias para el contador<small>Lo que no cuadra con Siigo</small></span></button>
+      <button class="mas-accion" type="button" data-hace="conexion"><svg><use href="#i-conexion"/></svg><span>Conexión con Google Sheets<small>Dónde se guarda el conteo</small></span></button>
+    </div>
+  </dialog>
+
+  <!-- Pantallas táctiles: contar un producto con un teclado de números propio, sin el del sistema. -->
+  <dialog id="hoja-conteo" class="hoja-conteo" aria-labelledby="hc-nombre">
+    <header class="hc-cabeza">
+      <p id="hc-titulo" class="hc-titulo"></p>
+      <button id="hc-borrar" class="hc-icono peligro" type="button" aria-label="Borrar este conteo" hidden><svg><use href="#i-borrar"/></svg></button>
+      <button id="hc-cerrar" class="hc-icono" type="button" aria-label="Cerrar sin guardar"><svg><use href="#i-cerrar"/></svg></button>
+    </header>
+    <div class="hc-lados">
+      <div class="hc-producto">
+        <h2 id="hc-nombre" class="hc-nombre"></h2>
+        <p id="hc-claves" class="hc-claves"></p>
+        <dl id="hc-datos" class="hc-datos"></dl>
+        <p id="hc-nota" class="hc-nota" hidden></p>
+        <details id="hc-mas" class="hc-mas">
+          <summary>Más datos <small>nombre, código Siigo, SKU, venta</small></summary>
+          <div class="hc-campos">
+            <label>Producto<input id="hc-campo-nombre" class="campo" data-clave="nombre" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+            <label>Código Siigo<input class="campo" data-clave="siigo" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+            <label>SKU o referencia<input class="campo" data-clave="sku" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+            <label>Precio de venta<input class="campo" data-clave="precioVenta" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>
+          </div>
+        </details>
+      </div>
+      <div class="hc-marcar">
+        <div class="hc-cuentas" role="group" aria-label="Qué marca el teclado">
+          <button id="hc-stock" class="hc-caja" type="button" data-objetivo="stock" aria-pressed="true">
+            <span class="hc-rotulo">Contado</span><span class="hc-valor"></span><span class="hc-suma"></span>
+          </button>
+          <button id="hc-compra" class="hc-caja" type="button" data-objetivo="precioCompra" aria-pressed="false">
+            <span class="hc-rotulo">Compra $</span><span class="hc-valor"></span><span class="hc-suma"></span>
+          </button>
+        </div>
+        <p id="hc-diferencia" class="hc-diferencia" aria-live="polite"></p>
+        <p id="hc-error" class="hc-error" role="alert"></p>
+        <div id="hc-teclado" class="hc-teclado" role="group" aria-label="Teclado de números">
+          <button type="button" data-tecla="7">7</button>
+          <button type="button" data-tecla="8">8</button>
+          <button type="button" data-tecla="9">9</button>
+          <button type="button" data-tecla="borrar" class="hc-tecla-accion" aria-label="Borrar la última cifra"><svg><use href="#i-retroceso"/></svg></button>
+          <button type="button" data-tecla="4">4</button>
+          <button type="button" data-tecla="5">5</button>
+          <button type="button" data-tecla="6">6</button>
+          <button type="button" data-tecla="+" class="hc-tecla-accion" aria-label="Sumar otro montón">+</button>
+          <button type="button" data-tecla="1">1</button>
+          <button type="button" data-tecla="2">2</button>
+          <button type="button" data-tecla="3">3</button>
+          <button type="button" data-tecla="limpiar" class="hc-tecla-accion" aria-label="Borrar todo">C</button>
+          <button type="button" data-tecla=",">,</button>
+          <button type="button" data-tecla="0">0</button>
+          <button id="hc-guardar" type="button" class="hc-guardar">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Celular y tablet parada: el producto de Siigo sube en una hoja aparte, sobre la lista. Solo consulta. -->
+  <dialog id="hoja-siigo" class="hoja-siigo" aria-labelledby="hs-nombre">
+    <header class="hc-cabeza">
+      <p id="hs-titulo" class="hc-titulo hs-titulo" tabindex="-1"><svg aria-hidden="true"><use href="#i-candado"/></svg>Siigo · solo consulta</p>
+      <button id="hs-cerrar" class="hc-icono" type="button" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
+    </header>
+    <div id="hs-cuerpo" class="hs-cuerpo siigo-producto"></div>
+    <footer id="hs-pie" class="hs-pie"></footer>
+  </dialog>
+
+  <!-- Escanear con la cámara: el recuadro de la caja del supermercado. Solo lee códigos: no guarda fotos. -->
+  <dialog id="camara" class="camara" aria-labelledby="cam-titulo">
+    <video id="cam-video" class="cam-video" playsinline muted autoplay disablepictureinpicture aria-hidden="true"></video>
+    <div class="cam-centro">
+      <div id="cam-marco" class="cam-marco" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="cam-laser"></span><span class="cam-listo"><svg><use href="#i-listo"/></svg></span></div>
+      <p id="cam-ayuda" class="cam-ayuda" role="status"></p>
+    </div>
+    <header class="cam-cabeza">
+      <button id="cam-cerrar" class="cam-boton" type="button" aria-label="Cerrar la cámara"><svg><use href="#i-cerrar"/></svg></button>
+      <div class="cam-titulos">
+        <h2 id="cam-titulo">Escanear</h2>
+        <p id="cam-modo" class="cam-modo"></p>
+      </div>
+      <button id="cam-cambiar" class="cam-boton" type="button" aria-label="Cambiar de cámara" hidden><svg><use href="#i-cambiar-camara"/></svg></button>
+      <button id="cam-luz" class="cam-boton" type="button" aria-label="Linterna" aria-pressed="false" hidden><svg><use href="#i-linterna"/></svg></button>
+    </header>
+    <div id="cam-falla" class="cam-falla" role="alert" hidden></div>
+    <footer class="cam-pie">
+      <div id="cam-aviso" class="cam-aviso" hidden></div>
+      <p id="cam-barras" class="cam-barras"></p>
+      <button id="cam-escribir" class="cam-escribir" type="button"><svg aria-hidden="true"><use href="#i-teclado"/></svg>Escribir el código</button>
+    </footer>
+  </dialog>
+
   <!-- Orden: configuración, lógica, datos, Google, pantalla, inicio -->
   <script src="js/configuracion/columnas.js"></script>
   <script src="js/configuracion/ajustes.js"></script>
@@ -195,6 +330,8 @@
   <script src="js/nucleo/csv.js"></script>
   <script src="js/nucleo/catalogo.js"></script>
   <script src="js/nucleo/precios.js"></script>
+  <script src="js/nucleo/cuenta.js"></script>
+  <script src="js/nucleo/lecturas.js"></script>
   <script src="js/datos/respaldo.js"></script>
   <script src="js/datos/almacen.js"></script>
   <script src="js/datos/inventario.js"></script>
@@ -203,6 +340,7 @@
   <script src="js/google/sincronizador.js"></script>
   <script src="js/google/siigo.js"></script>
   <script src="js/pantalla/dom.js"></script>
+  <script src="js/pantalla/tactil.js"></script>
   <script src="js/pantalla/mensajes.js"></script>
   <script src="js/pantalla/celdas.js"></script>
   <script src="js/pantalla/vistas.js"></script>
@@ -212,11 +350,14 @@
   <script src="js/pantalla/captura.js"></script>
   <script src="js/pantalla/sugerencias.js"></script>
   <script src="js/pantalla/ficha.js"></script>
+  <script src="js/pantalla/hoja-conteo.js"></script>
   <script src="js/pantalla/dialogos.js"></script>
   <script src="js/pantalla/siigo.js"></script>
+  <script src="js/pantalla/camara.js"></script>
   <script src="js/pantalla/teclado.js"></script>
   <script src="js/pantalla/encabezado.js"></script>
   <script src="js/pantalla/descarga.js"></script>
+  <script src="js/pantalla/navegacion.js"></script>
   <script src="js/pantalla/externos.js"></script>
   <script src="js/inicio.js"></script>
 </body>

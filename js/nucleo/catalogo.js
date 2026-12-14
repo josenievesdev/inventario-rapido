@@ -107,6 +107,42 @@
 
   function comparar(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 
+  /* ---------- Lo que entrega la cámara o el lector de barras ---------- */
+
+  const porClaves = new WeakMap();
+
+  /** Las claves con que lo leído puede estar en Siigo. Un UPC-A (12 cifras) es el mismo EAN-13 con un 0 adelante. */
+  function variantes(texto) {
+    const base = clave(texto);
+    if (/^\d{12}$/.test(base)) return [base, "0" + base];
+    if (/^0\d{12}$/.test(base)) return [base, base.slice(1)];
+    return base ? [base] : [];
+  }
+
+  /** Los productos cuyo código, referencia o código de barras es exactamente lo leído: casi siempre uno; activos primero. */
+  function porLectura(catalogo, texto) {
+    if (!catalogo) return [];
+    let mapa = porClaves.get(catalogo);
+    if (!mapa) {
+      mapa = new Map();
+      catalogo.productos.forEach((producto) => {
+        new Set([producto.codigo, producto.referencia, producto.barras].map(clave).filter(Boolean)).forEach((c) => {
+          if (!mapa.has(c)) mapa.set(c, []);
+          mapa.get(c).push(producto);
+        });
+      });
+      porClaves.set(catalogo, mapa);
+    }
+    const encontrados = new Set();
+    variantes(texto).forEach((c) => (mapa.get(c) || []).forEach((producto) => encontrados.add(producto)));
+    return [...encontrados].sort((a, b) => (b.activo !== "No") - (a.activo !== "No"));
+  }
+
+  /** Cuántos productos tienen código de barras en Siigo: los demás, la cámara no los encuentra. */
+  function conBarras(catalogo) {
+    return catalogo ? catalogo.productos.filter((producto) => clave(producto.barras)).length : 0;
+  }
+
   /* ---------- Conteo contra Siigo ---------- */
 
   const porCodigos = new WeakMap();
@@ -189,5 +225,5 @@
     return { ...datos, compra, valor, filas: lista.map((producto) => producto.codigo).join(", ") };
   }
 
-  App.catalogo = { armar, buscar, clave, porCodigo, frenteASiigo, describirDiferencia, diferencias };
+  App.catalogo = { armar, buscar, clave, porLectura, conBarras, porCodigo, frenteASiigo, describirDiferencia, diferencias };
 })(globalThis.App = globalThis.App || {});

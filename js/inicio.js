@@ -3,9 +3,10 @@
   "use strict";
 
   const aviso = document.getElementById("sin-carga");
-  const necesarios = ["columnas", "ajustes", "crearEmisor", "textos", "numeros", "productos", "consultas", "fusion", "csv", "catalogo",
-    "respaldo", "almacen", "inventario", "copiaSiigo", "google", "sincronizador", "siigo",
-    "dom", "mensajes", "celdas", "vistas", "filtros", "frente", "tabla", "captura", "sugerencias", "ficha", "dialogos", "vistaSiigo", "teclado", "encabezado", "descarga"];
+  const necesarios = ["columnas", "ajustes", "crearEmisor", "textos", "numeros", "productos", "consultas", "fusion", "csv", "catalogo", "precios", "cuenta",
+    "lecturas", "respaldo", "almacen", "inventario", "copiaSiigo", "google", "sincronizador", "siigo",
+    "dom", "tactil", "mensajes", "celdas", "vistas", "filtros", "frente", "tabla", "captura", "sugerencias", "ficha", "hojaConteo", "dialogos", "vistaSiigo",
+    "camara", "teclado", "encabezado", "descarga", "navegacion"];
   if (!App || necesarios.some((nombre) => !App[nombre])) return; // falta un archivo: queda el aviso de la página
 
   if (!App.almacen.disponible()) {
@@ -34,7 +35,8 @@
   async function arrancar() {
     const { recuperados } = await App.almacen.preparar();
     App.inventario.iniciar();
-    [App.mensajes, App.vistas, App.filtros, App.tabla, App.captura, App.sugerencias, App.ficha, App.dialogos, App.vistaSiigo, App.teclado, App.encabezado, App.descarga]
+    [App.tactil, App.mensajes, App.vistas, App.filtros, App.tabla, App.captura, App.sugerencias, App.ficha, App.hojaConteo, App.dialogos, App.vistaSiigo,
+      App.camara, App.teclado, App.encabezado, App.descarga, App.navegacion]
       .forEach((pieza) => pieza.montar());
 
     App.inventario.alCambiar(() => {
@@ -53,7 +55,7 @@
     App.tabla.pintar();
     App.encabezado.pintar();
     document.getElementById("app").hidden = false;
-    App.captura.enfocar();
+    App.captura.enfocar(); // con el dedo no: el teclado del sistema no sale solo
     if (recuperados) {
       App.mensajes.bien(recuperados === 1 ? "1 fila recuperada" : App.numeros.mostrar(recuperados) + " filas recuperadas", 6000);
     }

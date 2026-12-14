@@ -1,28 +1,60 @@
-/* Celular y tableta: el panel pasa arriba y cada producto se aprieta en dos líneas. */
-@media (max-width: 940px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .lateral { flex-flow: row wrap; align-items: center; gap: 0 4px; padding: 8px 10px; }
-  .marca img { width: 34px; height: 34px; }
-  .cifras { order: 3; width: 100%; display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0; padding: 4px 6px 2px; border: 0; text-align: left; }
-  .cifras div { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
-  .cifras dt { white-space: nowrap; }
-  .cifras dd, .cifras #res-valor { font-size: 16px; }
-  .filtros { display: flex; gap: 2px; margin: 0 0 0 6px; }
-  .filtros button, .herramientas button, .herramientas a { flex-direction: row; gap: 7px; width: auto; height: 44px; min-width: 44px; padding: 0 9px; }
-  .filtros [aria-pressed="true"]::before { left: 9px; right: 9px; top: auto; bottom: 2px; width: auto; height: 3px; border-radius: 3px; }
-  .filtros.vistas { margin: 0 0 0 4px; padding: 0 0 0 4px; border: 0; border-left: 1px solid rgba(255, 255, 255, .12); }
-  #res-siigo { display: none; } /* solo el ícono: la barra no alcanza */
-  .herramientas { display: flex; gap: 0; margin: 0 0 0 auto; padding: 0; }
-  .herramientas button, .herramientas a { padding: 0; }
-  #atajos { display: none; }
-  .trabajo { padding: 0 10px 10px; }
-  .cabecera { height: 60px; gap: 10px; }
-  .buscador { flex: 1 1 auto; }
-  .buscador kbd { display: none; }
-  .buscador input { padding-right: 14px; font-size: 16px; }
-  .conteo { display: none; }
-  .google { padding: 0 15px; }
+/*
+ * Celular y tableta parada: el panel de la izquierda pasa a la barra de abajo (Conteo · Siigo · Más) y al menú «Más».
+ * Arriba quedan la marca y Google, y debajo el buscador a todo el ancho y los filtros con su nombre.
+ * Con el dedo (tactil.css) cada producto es una tarjeta que se toca; con teclado y mouse, una tarjeta con casillas.
+ */
+.marca-movil, .chips, .barra-abajo { display: none; }
 
+@media (max-width: 940px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .lateral { display: none; }
+  .trabajo { display: flex; flex-direction: column; padding: 0 12px 10px; }
+  .lienzo, .vista-siigo { flex: 1 1 0; min-height: 0; }
+
+  /* ---------- Arriba: marca y Google; debajo, el buscador ---------- */
+  .cabecera { flex-wrap: wrap; height: auto; gap: 0 10px; padding: 4px 0 10px; }
+  .marca-movil { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; height: 52px; color: var(--marca-oscura); font: 600 20px/1 var(--cifra); letter-spacing: .2px; }
+  .marca-movil img { flex: none; width: 34px; height: 34px; }
+  .marca-movil span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .google { order: 1; height: 40px; margin: 0; padding: 0 14px; }
+  .buscador { order: 2; flex: 1 1 100%; }
+  .buscador input { height: 50px; padding-right: 14px; border-radius: 14px; font-size: 16px; }
+  .buscador > svg { top: 15px; }
+  .buscador kbd, .conteo { display: none; }
+
+  /* ---------- Los filtros, con su nombre ---------- */
+  .chips { display: flex; gap: 8px; margin: 0 -12px; padding: 0 12px 10px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button {
+    display: inline-flex; align-items: center; gap: 8px; flex: none; height: 40px; padding: 0 16px;
+    border: 1px solid var(--linea-2); border-radius: 20px; background: var(--papel); color: var(--tinta-2); font-weight: 600; white-space: nowrap;
+  }
+  .chips b { color: var(--tinta-3); font: 600 15px/1 var(--cifra); font-variant-numeric: tabular-nums; }
+  .chips [aria-pressed="true"] { border-color: var(--marca); background: var(--marca); color: #fff; }
+  .chips [aria-pressed="true"] b { color: var(--pistacho); }
+
+  /* ---------- Abajo: las secciones, al alcance del pulgar ---------- */
+  .barra-abajo {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--linea); background: var(--papel);
+  }
+  .barra-abajo button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 60px; padding: 0;
+    border: 0; border-radius: 14px; background: none; color: var(--tinta-2); font-size: 12.5px; font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .barra-abajo svg { box-sizing: content-box; width: 22px; height: 22px; padding: 4px 18px; border-radius: 16px; transition: background .15s; }
+  .barra-abajo [aria-current="page"] { color: var(--marca-oscura); }
+  .barra-abajo [aria-current="page"] svg { background: var(--pistacho); }
+  .barra-abajo button:focus-visible { outline-offset: -2px; }
+
+  /* Los mensajes, encima de la barra de abajo. */
+  #mensaje[data-tipo="bien"], #mensaje[data-tipo="nota"], #mensaje[data-tipo="error"] { bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+  /* ---------- La lista: con teclado y mouse, cada producto en una tarjeta con sus casillas ---------- */
   .lienzo { display: flex; flex-direction: column; overflow: hidden; }
   .tabla, .tabla thead, .tabla tbody, .tabla td { display: block; }
   .tabla { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
@@ -48,7 +80,7 @@
   #tabla td.calculada { align-self: center; padding: 2px 4px; text-align: left; white-space: normal; }
   td.calculada[data-titulo]::before { content: attr(data-titulo); display: block; margin-bottom: 4px; color: var(--tinta-3); font-size: 11.5px; line-height: 1; }
   .captura .casilla, #filas .casilla { position: relative; }
-  .casilla[data-titulo]::before { content: attr(data-titulo); position: absolute; left: 12px; top: 5px; color: var(--tinta-3); font-size: 11.5px; line-height: 1; pointer-events: none; }
+  .casilla[data-titulo]::before { content: attr(data-titulo); position: absolute; left: 12px; top: 5px; z-index: 1; color: var(--tinta-3); font-size: 11.5px; line-height: 1; pointer-events: none; }
   .captura .celda, #filas .celda { height: 48px; padding: 16px 12px 2px; border: 1px solid var(--linea-2); border-radius: 12px; background: var(--papel); font-size: 16px; scroll-margin: 12px; }
   .celda.numero { text-align: left; }
 
@@ -66,21 +98,29 @@
   #filas .celda { border-color: transparent; background: var(--hundido); }
   /* El nombre completo también aquí, con la etiqueta «Producto» encima; la casilla aparece al tocarlo. */
   #filas .nombre-completo { min-height: 48px; padding: 18px 12px 7px; border-radius: 12px; background: var(--hundido); font-size: 16px; }
-  .casilla[data-titulo]::before { z-index: 1; }
   #filas .celda:focus { background: var(--papel); }
 
   .vacio { position: static; flex: 1; }
 }
 
-@media (max-width: 430px) {
-  .marca { display: none; }
-  .filtros { margin-left: 0; }
+/* Celular acostado: una sola fila arriba, y la barra de abajo más baja. «landscape»: el celular parado con el teclado abierto también queda bajo. */
+@media (max-width: 940px) and (max-height: 520px) and (orientation: landscape) {
+  .cabecera { flex-wrap: nowrap; padding: 4px 0 6px; }
+  .marca-movil { flex: none; height: 44px; }
+  .marca-movil span { display: none; }
+  .buscador { order: 1; flex: 1 1 auto; }
+  .buscador input { height: 44px; }
+  .buscador > svg { top: 12px; }
+  .google { order: 2; }
+  .chips { padding-bottom: 6px; }
+  .chips button { height: 34px; }
+  .barra-abajo button { flex-direction: row; gap: 8px; height: 44px; }
+  .barra-abajo svg { padding: 3px 10px; }
+  #mensaje[data-tipo="bien"], #mensaje[data-tipo="nota"], #mensaje[data-tipo="error"] { bottom: calc(60px + env(safe-area-inset-bottom)); }
 }
 
-/* Teléfono acostado o con el teclado abierto: la lista conserva su espacio. */
-/* Celular acostado: la fila nueva en tres renglones. En una ventana angosta y baja sigue la de siempre. */
+/* Celular acostado, con teclado y mouse: la fila nueva en tres renglones. En una ventana angosta y baja sigue la de siempre. */
 @media (min-width: 560px) and (max-width: 940px) and (max-height: 520px) {
-  .cabecera { height: 50px; }
   .captura { grid-template-columns: 92px repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px 10px; }
   .captura td:first-child { grid-column: 1; }
   .captura .casilla-nombre { grid-column: 2 / 6; grid-row: 1; }
@@ -93,17 +133,9 @@
   .captura td.en-siigo { grid-column: 3 / 5; grid-row: 3; }
   .captura td.diferencia { grid-column: 5 / 8; grid-row: 3; }
   .captura .celda, .captura .boton { height: 42px; }
-  .cifras { display: none; }
 }
 
 @media (pointer: coarse) {
   .borrar, .cerrar { width: 44px; height: 44px; }
   .cinta .boton { height: 44px; }
 }
-
-@media (max-width: 375px) {
-  .lateral { padding: 8px 6px; }
-  .filtros button { min-width: 38px; padding: 0 6px; gap: 4px; }
-  .herramientas button, .herramientas a { min-width: 38px; width: 38px; }
-}
-

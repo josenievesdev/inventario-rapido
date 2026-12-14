@@ -1,0 +1,272 @@
+/*
+ * Pantallas táctiles (celular y tablet: <html data-tactil>, lo pone tactil.js) y las piezas que solo se usan con el dedo:
+ * la hoja de conteo con su teclado de números y el menú «Más». En el computador nada de esto cambia la pantalla.
+ */
+
+/* ---------- Con el dedo no se usan: la fila nueva, los atajos y la ficha de abajo (la hoja de conteo la reemplaza) ---------- */
+[data-tactil] .captura, [data-tactil] #atajos, [data-tactil] .ficha-producto { display: none !important; }
+[data-tactil] .lienzo { --alto-fijo: 37px; } /* solo los títulos quedan fijos */
+
+/* Cada fila se toca para contarla o corregirla: abre la hoja de conteo. */
+[data-tactil] #filas tr { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[data-tactil] #filas .celda { pointer-events: none; }
+[data-tactil] #filas td { height: 54px; }
+[data-tactil] #filas tr:active td { background: var(--pistacho-suave); }
+[data-tactil] #filas .borrar { display: none; } /* se borra desde la hoja de conteo */
+[data-tactil] #filas td.accion::after { content: "›"; color: var(--tinta-3); font: 300 30px/1 var(--letra); }
+.claves-fila { display: none; }
+
+/* ---------- Buscador ---------- */
+.limpiar { display: none; }
+[data-tactil] .buscador input { height: 48px; font-size: 16px; -webkit-tap-highlight-color: transparent; }
+[data-tactil] .buscador > svg { top: 14px; }
+[data-tactil] .buscador input:not(:placeholder-shown) { padding-right: 52px; }
+[data-tactil] .buscador kbd { display: none; } /* «Ctrl F» no sirve con el dedo */
+[data-tactil] .buscador .limpiar {
+  position: absolute; right: 3px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 12px; background: none; color: var(--tinta-2);
+}
+[data-tactil] .buscador input:placeholder-shown ~ .limpiar { display: none; }
+[data-tactil] #buscador-inventario .sugerencias {
+  width: min(640px, calc(100vw - 24px)); max-height: var(--alto-libre, 60dvh); padding: 6px; border-radius: 16px;
+}
+[data-tactil] .sugerencias [role="option"] { align-content: center; min-height: 62px; gap: 3px 14px; padding: 10px 12px; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+[data-tactil] .sugerencia-nombre { font-size: 15.5px; }
+[data-tactil] .sugerencias small { font-size: 13px; }
+[data-tactil] .sugerencias b { font-size: 15px; text-align: right; }
+[data-tactil] .sugerencias [role="option"]:active { background: var(--pistacho-suave); }
+[data-tactil] .sugerencias-ayuda { padding: 8px 12px 4px; font-size: 13px; }
+.sugerencia-nueva { margin-top: 4px; border-top: 1px solid var(--linea); }
+.sugerencia-nueva .sugerencia-nombre { color: var(--marca-viva); }
+.sugerencias .sugerencia-nueva b {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--pistacho); color: var(--marca-oscura); font: 500 24px/1 var(--letra);
+}
+
+/* ---------- Tableta acostada: la tabla, más alta para el dedo ---------- */
+[data-tactil] .google { height: 44px; }
+
+/* ---------- Vista de Siigo: filas más altas; el detalle sale al tocar un producto y se cierra con ✕ ---------- */
+[data-tactil] #siigo-resultados .siigo-fila { min-height: 56px; -webkit-tap-highlight-color: transparent; }
+[data-tactil] #siigo-resultados .siigo-fila:active { background: var(--pistacho-suave); }
+.siigo-cerrar { float: right; margin: -8px -10px 6px 10px; }
+
+/* ---------- Celular y tableta parada: cada producto en una tarjeta que se toca ---------- */
+@media (max-width: 940px) {
+  [data-tactil] .lienzo { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  [data-tactil] .tabla tbody { padding: 2px 0 12px; }
+  /* Los resultados, del ancho del buscador. Mientras se escribe, la barra de abajo se aparta: el teclado ya ocupa ese lugar. */
+  [data-tactil] #buscador-inventario .sugerencias { right: 0; width: auto; }
+  [data-tactil] .app:has(.cabecera input:focus) .barra-abajo { display: none; }
+  [data-tactil] #filas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-content: start; gap: 8px; }
+  [data-tactil] #filas tr {
+    grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "nombre nombre contado" "estado claves dif";
+    align-items: center; gap: 6px 8px; padding: 12px 14px 11px; border: 1px solid var(--linea); border-radius: 16px;
+    background: var(--papel); box-shadow: 0 1px 2px rgba(42, 21, 51, .05);
+  }
+  [data-tactil] #filas tr td { height: auto; background: none; }
+  [data-tactil] #filas tr:active { background: var(--pistacho-suave); }
+  [data-tactil] #filas .recien td { animation: none; }
+  [data-tactil] #filas tr.recien { animation: recien 1.5s ease-out; }
+  [data-tactil] #filas td.casilla, [data-tactil] #filas td.en-siigo, [data-tactil] #filas td.accion { display: none; }
+
+  /* El nombre completo, arriba */
+  [data-tactil] #filas td.casilla-nombre { display: block; grid-area: nombre; align-self: start; }
+  [data-tactil] #filas .casilla-nombre::before, [data-tactil] #filas .casilla-nombre .celda { display: none; }
+  [data-tactil] #filas .nombre-completo { min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 16px; line-height: 1.3; }
+
+  /* Lo contado, grande a la derecha */
+  [data-tactil] #filas td.casilla-stock { display: block; grid-area: contado; align-self: start; text-align: right; }
+  [data-tactil] #filas .casilla-stock::before { position: static; display: block; margin-bottom: 3px; text-align: right; }
+  [data-tactil] #filas .casilla-stock .celda {
+    width: 110px; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--tinta);
+    text-align: right; font: 600 23px/1.1 var(--cifra);
+  }
+  [data-tactil] #filas .sin-stock .casilla-stock .celda { color: var(--mal); }
+
+  /* Abajo: si ya está en Google, el código y los de Siigo; a la derecha, la diferencia */
+  [data-tactil] #filas td.situacion { grid-area: estado; }
+  [data-tactil] #filas .marca-estado { width: 22px; height: 22px; }
+  [data-tactil] #filas td.identidad {
+    grid-area: claves; min-width: 0; overflow: hidden; color: var(--tinta-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap;
+  }
+  [data-tactil] #filas td.identidad .codigo { top: 0; font: 600 13.5px/1 var(--cifra); }
+  [data-tactil] .claves-fila { display: inline; }
+  [data-tactil] #tabla #filas td.diferencia { grid-area: dif; padding: 0; text-align: right; }
+  [data-tactil] #filas td.calculada::before { display: none; }
+  [data-tactil] #filas .dif[data-tipo="nada"] { display: none; }
+}
+@supports (field-sizing: content) {
+  @media (max-width: 940px) {
+    [data-tactil] #filas .casilla-stock .celda { field-sizing: content; width: auto; min-width: 2ch; max-width: 150px; }
+  }
+}
+
+/* ---------- Hojas que suben desde abajo: la de conteo y la del producto de Siigo; en la tableta, al centro ---------- */
+.hoja-conteo, .hoja-siigo {
+  width: min(100%, 560px); max-width: 100%; max-height: 100dvh; margin: auto auto 0; padding: 0 0 env(safe-area-inset-bottom);
+  overflow: hidden; border: 0; border-radius: 22px 22px 0 0; background: var(--papel); color: var(--tinta);
+  box-shadow: 0 -12px 50px rgba(42, 21, 51, .3);
+}
+.hoja-conteo[open], .hoja-siigo[open] { display: flex; flex-direction: column; animation: hoja-sube .2s ease-out; }
+.hoja-conteo::backdrop, .hoja-siigo::backdrop { background: rgba(42, 21, 51, .5); }
+@keyframes hoja-sube { from { opacity: .3; transform: translateY(48px); } }
+
+.hc-cabeza { display: flex; align-items: center; gap: 2px; flex: none; padding: 8px 8px 0 20px; }
+.hc-titulo { flex: 1 1 auto; min-width: 0; color: var(--marca-viva); font: 600 12.5px/1.2 var(--letra); letter-spacing: .5px; text-transform: uppercase; }
+.hc-icono { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 0; border-radius: 13px; background: none; color: var(--tinta-2); }
+.hc-icono svg { width: 22px; height: 22px; }
+.hc-icono.peligro { color: var(--mal); }
+.hc-icono:active { background: var(--lienzo); }
+
+.hc-lados { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.hc-producto { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 20px 12px; }
+.hc-nombre { font: 600 21px/1.25 var(--cifra); letter-spacing: .1px; overflow-wrap: anywhere; }
+.hc-nombre.sin-nombre { color: var(--tinta-3); }
+.hc-claves { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 6px; color: var(--tinta-2); font-size: 13.5px; }
+.hc-claves b { color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.hc-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 14px; }
+.hc-datos > div { min-width: 0; padding: 8px 11px 9px; border-radius: 13px; background: var(--hundido); }
+.hc-datos dt { color: var(--tinta-2); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.hc-datos dd { margin: 3px 0 0; font: 600 18px/1.2 var(--cifra); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hc-datos small { display: block; margin-top: 2px; color: var(--tinta-3); font: 500 11.5px/1.25 var(--letra); }
+.hc-datos .total { background: var(--pistacho-suave); }
+.hc-datos .total dd { font-size: 21px; }
+.hc-datos .aviso small { color: var(--ojo); font-weight: 600; }
+.hc-nota { margin-top: 12px; padding: 10px 13px; border-radius: 12px; background: var(--ojo-suave); color: var(--ojo); font-size: 13.5px; line-height: 1.35; }
+
+.hc-mas { margin-top: 12px; border-top: 1px solid var(--linea); }
+.hc-mas summary {
+  display: flex; align-items: center; gap: 8px; min-height: 50px; color: var(--marca-viva); font-weight: 600; list-style: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hc-mas summary::-webkit-details-marker { display: none; }
+.hc-mas summary::before { content: "›"; display: inline-block; width: 12px; font: 400 24px/1 var(--letra); transition: transform .15s; }
+.hc-mas[open] summary::before { transform: rotate(90deg); }
+.hc-mas summary small { min-width: 0; color: var(--tinta-3); font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-campos { display: grid; gap: 12px; padding-bottom: 6px; }
+.hc-campos label { display: grid; gap: 5px; color: var(--tinta-2); font-size: 13px; font-weight: 600; }
+.hc-campos .campo { height: 48px; color: var(--tinta); font-size: 16px; font-weight: 500; }
+.hc-campos .campo.con-error { border-color: var(--mal); background: var(--mal-suave); color: var(--mal); }
+
+/* Lo que se marca: Contado y Compra, la diferencia con Siigo y el teclado */
+.hc-marcar { display: grid; gap: 10px; flex: none; padding: 12px 14px 14px; border-top: 1px solid var(--linea); background: var(--hundido); }
+/* Mientras se escribe un texto con el teclado del sistema, el de números se aparta. */
+.hoja-conteo:has(.hc-campos input:focus) .hc-marcar { display: none; }
+
+.hc-cuentas { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+.hc-caja {
+  display: grid; align-content: center; justify-items: start; gap: 2px; min-width: 0; min-height: 76px; padding: 8px 14px;
+  border: 2px solid var(--linea-2); border-radius: 16px; background: var(--papel); text-align: left; -webkit-tap-highlight-color: transparent;
+}
+.hc-caja[aria-pressed="true"] { border-color: var(--marca); box-shadow: 0 0 0 3px var(--pistacho); }
+.hc-caja[aria-pressed="true"]:focus-visible { outline: 0; } /* ya se ve cuál marca el teclado */
+.hc-rotulo { color: var(--tinta-2); font-size: 12.5px; font-weight: 600; }
+.hc-caja[aria-pressed="true"] .hc-rotulo { color: var(--marca); }
+.hc-valor { max-width: 100%; font: 600 30px/1.1 var(--cifra); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#hc-compra .hc-valor { font-size: 22px; }
+.hc-caja[data-largo] .hc-valor { font-size: 19px; }
+.hc-caja[data-vacia] .hc-valor { color: var(--tinta-3); }
+/* Lo ya guardado, como texto seleccionado: la primera cifra lo reemplaza; «+» le suma. */
+.hc-caja[data-intacto][aria-pressed="true"] .hc-valor { margin-left: -4px; padding: 0 4px; border-radius: 6px; background: var(--pistacho); }
+.hc-suma { color: var(--marca); font: 600 15px/1.2 var(--cifra); font-variant-numeric: tabular-nums; }
+.hc-suma:empty { display: none; }
+
+.hc-diferencia { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding: 0 2px; color: var(--tinta-2); font-size: 14px; }
+.hc-diferencia .dif { padding: 5px 11px; font-size: 14px; }
+.hc-error { color: var(--mal); font-size: 14px; font-weight: 600; }
+.hc-error:empty { display: none; }
+
+.hc-teclado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hc-teclado button {
+  height: 58px; border: 1px solid var(--linea-2); border-radius: 14px; background: var(--papel); color: var(--tinta);
+  font: 600 26px/1 var(--cifra); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background .08s, transform .08s;
+}
+.hc-teclado button:active { background: var(--linea); transform: scale(.97); }
+.hc-teclado .hc-tecla-accion { background: var(--lienzo); color: var(--marca); font-size: 25px; }
+.hc-teclado .hc-tecla-accion svg { width: 27px; height: 27px; }
+.hc-teclado .hc-guardar { grid-column: span 2; border-color: var(--marca); background: var(--marca); color: #fff; font: 700 19px/1 var(--letra); letter-spacing: .2px; }
+.hc-teclado .hc-guardar:active { background: var(--marca-viva); }
+
+/* Tableta (y celular acostado): el producto a la izquierda y el teclado a la derecha. */
+@media (min-width: 720px) {
+  .hoja-conteo { width: min(960px, calc(100% - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding-bottom: 0; border-radius: 24px; box-shadow: 0 30px 90px rgba(42, 21, 51, .38); }
+  .hoja-conteo[open] { animation-name: abrir; }
+  .hc-cabeza { padding: 10px 10px 0 24px; }
+  .hc-lados { flex-direction: row; }
+  .hc-producto { flex: 1 1 0; padding: 4px 24px 22px; }
+  .hc-nombre { font-size: 24px; }
+  .hc-marcar { flex: 0 0 370px; align-content: start; overflow: auto; border-top: 0; border-left: 1px solid var(--linea); border-top-left-radius: 18px; }
+}
+@media (min-width: 720px) and (max-height: 540px) {
+  .hoja-conteo { max-height: calc(100dvh - 16px); }
+  .hc-cabeza { padding-top: 2px; }
+  .hc-icono { height: 42px; }
+  .hc-nombre { font-size: 20px; }
+  .hc-marcar { flex-basis: 340px; gap: 6px; padding: 8px 10px 10px; }
+  .hc-caja { min-height: 56px; padding: 4px 12px; }
+  .hc-valor { font-size: 24px; }
+  .hc-diferencia { min-height: 22px; }
+  .hc-teclado { gap: 6px; }
+  .hc-teclado button { height: 44px; font-size: 22px; }
+}
+
+/* ---------- Producto de Siigo con el dedo: una hoja aparte sobre la lista, solo para consultar ---------- */
+.hoja-siigo { max-height: calc(100dvh - 56px); } /* arriba se asoma la búsqueda: se ve que la lista sigue ahí */
+.hs-titulo { display: flex; align-items: center; gap: 7px; }
+.hs-titulo svg { flex: none; width: 15px; height: 15px; }
+.hs-titulo:focus { outline: 0; }
+.hs-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 20px 22px; }
+.hs-cuerpo h2 { font: 600 21px/1.25 var(--cifra); letter-spacing: .1px; overflow-wrap: anywhere; }
+.hs-cuerpo .siigo-claves { margin-top: 6px; }
+.hs-cuerpo h4 { margin: 18px 0 8px; }
+/* Existencias y precios en cuadros, como en la hoja de conteo; lo disponible, resaltado */
+.hs-cuerpo .siigo-pares.cantidades { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.hs-cuerpo .siigo-pares.cantidades div { display: block; min-width: 0; padding: 8px 11px 9px; border: 0; border-radius: 13px; background: var(--hundido); }
+.hs-cuerpo .siigo-pares.cantidades dt { font-size: 12px; line-height: 1.25; }
+.hs-cuerpo .siigo-pares.cantidades div dd { margin-top: 3px; text-align: left; font-size: 18px; white-space: normal; }
+.hs-cuerpo .siigo-pares.cantidades div:first-child { background: var(--pistacho-suave); }
+.hs-cuerpo .siigo-pares.cantidades div:first-child dd { font-size: 21px; }
+.hs-cuerpo .siigo-pares.cantidades [data-agotado] { background: var(--mal-suave); }
+.hs-cuerpo .siigo-pares [data-agotado] small { display: block; width: fit-content; margin: 4px 0 0; vertical-align: 0; }
+.hs-cuerpo .siigo-precio { padding: 16px 20px 17px; }
+.hs-cuerpo .sp-valor { font-size: 42px; }
+.hs-cuerpo .siigo-pares.datos { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--linea); }
+/* Abajo, fijos: contar y escanear otro, al alcance del pulgar */
+.hs-pie { display: flex; gap: 10px; flex: none; padding: 12px 16px 14px; border-top: 1px solid var(--linea); background: var(--papel); }
+.hs-pie:empty { display: none; }
+.hs-pie .boton { display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1 1 0; min-width: 0; height: 54px; padding: 0 12px; border-radius: 15px; font-size: 15.5px; -webkit-tap-highlight-color: transparent; }
+.hs-pie .boton span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-pie .boton:not(.principal) svg { color: var(--marca-viva); }
+.hs-pie .boton.principal svg { color: var(--pistacho); }
+@media (min-width: 720px) {
+  .hoja-siigo { width: min(640px, calc(100% - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding-bottom: 0; border-radius: 24px; box-shadow: 0 30px 90px rgba(42, 21, 51, .38); }
+  .hoja-siigo[open] { animation-name: abrir; }
+  .hs-cuerpo { padding: 4px 24px 24px; }
+  .hs-cuerpo h2 { font-size: 24px; }
+  .hs-pie { padding: 14px 24px 18px; }
+}
+
+/* ---------- Menú «Más» del celular: sube desde abajo ---------- */
+.dialogo.hoja-abajo {
+  width: min(100%, 520px); max-width: 100%; margin: auto auto 0; padding: 20px 18px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+}
+.dialogo.hoja-abajo[open] { animation-name: hoja-sube; }
+.hoja-abajo header { align-items: flex-start; margin-bottom: 14px; }
+.mas-hoja { margin-top: 3px; color: var(--tinta-2); font-size: 13.5px; overflow-wrap: anywhere; }
+.mas-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mas-cifras div { min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--lienzo); }
+.mas-cifras dt { color: var(--tinta-2); font-size: 12.5px; }
+.mas-cifras dd { margin-top: 3px; font: 600 22px/1.15 var(--cifra); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#mas-valor[data-incompleto]::after { content: attr(data-incompleto); display: block; margin-top: 4px; color: var(--ojo); font: 500 12px/1.3 var(--letra); }
+.mas-acciones { display: grid; gap: 2px; margin-top: 12px; }
+.mas-accion {
+  display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 8px 10px; border: 0; border-radius: 14px;
+  background: none; color: var(--tinta); text-align: left; text-decoration: none; font-weight: 600; -webkit-tap-highlight-color: transparent;
+}
+.mas-accion svg { box-sizing: content-box; width: 22px; height: 22px; padding: 10px; border-radius: 13px; background: var(--lienzo); color: var(--marca); }
+.mas-accion span { display: grid; gap: 2px; min-width: 0; }
+.mas-accion small { color: var(--tinta-2); font-size: 12.5px; font-weight: 500; }
+.mas-accion:hover, .mas-accion:active { background: var(--hundido); }

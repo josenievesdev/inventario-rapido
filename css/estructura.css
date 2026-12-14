@@ -38,7 +38,7 @@
 .cabecera { display: flex; align-items: center; gap: 16px; height: 70px; }
 
 .buscador { position: relative; flex: 0 1 400px; min-width: 0; }
-.buscador svg { position: absolute; left: 14px; top: 11px; color: var(--tinta-3); pointer-events: none; }
+.buscador > svg { position: absolute; left: 14px; top: 11px; color: var(--tinta-3); pointer-events: none; }
 .buscador input {
   width: 100%; height: 42px; padding: 0 70px 0 44px; border: 1px solid transparent; border-radius: 12px; background: #eae5ed;
   transition: background .15s, border-color .15s, box-shadow .15s;
@@ -89,30 +89,33 @@
   .cabecera { height: 52px; }
 }
 
-/* ---------- Panel angosto ---------- */
+/* ---------- Panel angosto: cada botón con su nombre debajo del ícono (solo íconos no se entienden) ---------- */
 @media (max-width: 1180px) {
-  .app { grid-template-columns: 84px minmax(0, 1fr); }
-  .lateral { padding-left: 8px; padding-right: 8px; align-items: stretch; }
+  .app { grid-template-columns: 88px minmax(0, 1fr); }
+  .lateral { padding-left: 6px; padding-right: 6px; align-items: stretch; overflow-y: auto; scrollbar-width: none; } /* si no cabe, se desplaza: nada se corta */
   .marca { justify-content: center; padding: 0; }
-  .marca-texto, .herramientas span { display: none; }
+  .marca-texto { display: none; }
   .cifras { grid-template-columns: 1fr; justify-content: stretch; gap: 10px; margin: 16px 0 0; padding: 14px 0; text-align: center; }
   .cifras dt { font-size: 12px; line-height: 1.2; }
   .cifras dd, .cifras #res-valor { font-size: 18px; }
   #res-valor[data-incompleto]::after { display: none; }
   .largo { display: none; }
   .corto { display: inline; }
-  .filtros button { flex-direction: column; justify-content: center; gap: 3px; height: 58px; padding: 0; }
-  .filtros span { display: none; }
+  .filtros button, .herramientas button, .herramientas a {
+    flex-direction: column; justify-content: center; gap: 3px; height: auto; min-height: 50px; padding: 7px 2px; text-align: center;
+  }
+  .filtros span, .herramientas span { font-size: 11.5px; line-height: 1.15; overflow-wrap: anywhere; }
   .filtros b { margin: 0; font-size: 15px; }
-  .filtros [aria-pressed="true"]::before { left: -8px; }
-  .herramientas button, .herramientas a { justify-content: center; padding: 0; }
+  .filtros [aria-pressed="true"]::before { left: -6px; }
 }
-@media (max-width: 1180px) and (max-height: 640px) {
-  .filtros button { height: 50px; }
+/* Pantallas bajas: los nombres se van y quedan los íconos con su cifra. */
+@media (max-width: 1180px) and (max-height: 700px) {
+  .filtros span, .herramientas span { display: none; }
+  .herramientas button, .herramientas a { min-height: 38px; padding: 0; }
   .cifras { margin-top: 12px; padding: 10px 0; gap: 7px; }
 }
 @media (max-width: 1180px) and (max-height: 500px) {
   .cifras { display: none; }
   .filtros { margin-top: 12px; }
-  .filtros button { height: 44px; }
+  .filtros button { min-height: 44px; }
 }

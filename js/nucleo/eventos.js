@@ -6,7 +6,7 @@
     const oyentes = new Set();
     return {
       escuchar(funcion) { oyentes.add(funcion); },
-      emitir() { oyentes.forEach((funcion) => funcion()); }
+      emitir(...datos) { oyentes.forEach((funcion) => funcion(...datos)); }
     };
   };
 })(globalThis.App = globalThis.App || {});

@@ -68,6 +68,35 @@
     }
   }
 
+  /** El «bip» de la caja del supermercado: la cámara leyó un código. */
+  function bip() {
+    if (!App.ajustes.sonidoAlLeer) return;
+    try {
+      audio = audio || new AudioContext();
+      const tono = audio.createOscillator();
+      const volumen = audio.createGain();
+      const ahora = audio.currentTime;
+      tono.frequency.value = 1850;
+      volumen.gain.setValueAtTime(0.07, ahora);
+      volumen.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.11); // se apaga suave, sin chasquido
+      tono.connect(volumen).connect(audio.destination);
+      tono.start(ahora);
+      tono.stop(ahora + 0.11);
+    } catch (fallo) {
+      console.error("No se pudo reproducir el sonido", fallo);
+    }
+  }
+
+  /** En el iPhone el sonido solo arranca después de un toque: se prepara al tocar «Escanear». */
+  function prepararSonido() {
+    try {
+      audio = audio || new AudioContext();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+    } catch (fallo) {
+      console.error("No se pudo preparar el sonido", fallo);
+    }
+  }
+
   /** Aviso que se queda arriba hasta que se quita. botones: [{ texto, alPulsar }] */
   function fijar(id, texto, tipo, botones = []) {
     const firma = [texto, tipo, ...botones.map((boton) => boton.texto)].join("|");
@@ -96,5 +125,5 @@
     if (teniaFoco) App.captura.enfocar();
   }
 
-  App.mensajes = { montar, limpiar, bien, nota, mudo, error, quitarError, fijar, soltar };
+  App.mensajes = { montar, limpiar, bien, nota, mudo, error, quitarError, pitido, bip, prepararSonido, fijar, soltar };
 })(globalThis.App = globalThis.App || {});

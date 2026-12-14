@@ -8,7 +8,7 @@ const vm = require("vm");
 const raiz = path.join(__dirname, "..");
 const contexto = vm.createContext({ console, Intl, URL });
 ["configuracion/columnas", "configuracion/ajustes", "nucleo/eventos", "nucleo/textos", "nucleo/numeros", "nucleo/productos",
-  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "nucleo/precios", "google/conexion"].forEach((archivo) => {
+  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "nucleo/precios", "nucleo/cuenta", "nucleo/lecturas", "google/conexion"].forEach((archivo) => {
   vm.runInContext(fs.readFileSync(path.join(raiz, "js", archivo + ".js"), "utf8"), contexto, { filename: archivo });
 });
 const App = vm.runInContext("App", contexto);
@@ -239,6 +239,47 @@ test("precio de venta: compra × IVA × ganancia, cada uno desde la compra", () 
     [[null, 15500, "Precio de venta 1", null], [null, null, "Precio 2", null]]);
 });
 
+test("el teclado de la pantalla táctil marca como una caja y suma montones", () => {
+  const { empezar, pulsar, total, mostrar, sumando } = App.cuenta;
+  const marcar = (teclas, inicio = empezar(null), opciones) => teclas.reduce((estado, tecla) => pulsar(estado, tecla, opciones), inicio);
+  const ver = (estado) => [mostrar(estado), total(estado)];
+
+  igual(ver(empezar(null)), ["", null]);
+  igual(ver(marcar(["2", "8", ",", "5"])), ["28,5", 28.5]);
+  igual(ver(marcar(["1", "5", "0", "0"])), ["1.500", 1500]);                    // con puntos de mil, como se lee
+  igual(ver(marcar(["0", "0", "7"])), ["7", 7]);                                 // sin ceros a la izquierda
+  igual(ver(marcar([",", "5"])), ["0,5", 0.5]);                                  // la coma sola es «0,»
+  igual(ver(marcar(["1", ",", "2", "5", "9", ",", "3"])), ["1,25", 1.25]);       // dos decimales y una sola coma
+  igual(ver(marcar(["9", "9", "9", "9", "9", "9", "9", "9"])), ["9.999.999", 9999999]); // no caben más cifras que el máximo
+  igual(ver(marcar(["1", "2", "3", "4", "5", "6", "7", "8", "9"], empezar(null), { enteros: 9 })), ["123.456.789", 123456789]);
+  igual(ver(marcar(["5", ","], empezar(null), { decimales: 0 })), ["5", 5]);
+
+  // Montones: 20 + 8 + 3,5
+  const montones = marcar(["2", "0", "+", "8", "+", "3", ",", "5"]);
+  igual([...ver(montones), sumando(montones)], ["20 + 8 + 3,5", 31.5, true]);
+  igual(ver(marcar(["+", "+", "4"])), ["4", 4]);                                 // «+» sin nada antes no hace nada
+  igual(ver(marcar(["2", "+", "+"])), ["2 + ", 2]);                              // ni dos seguidos
+  igual(ver(marcar(["0", ",", "1", "+", "0", ",", "2"])), ["0,1 + 0,2", 0.3]);   // sin errores de decimales
+
+  // Borrar y limpiar
+  igual(ver(marcar(["2", "0", "+", "8", "borrar"])), ["20 + ", 20]);
+  igual(ver(marcar(["2", "0", "+", "8", "borrar", "borrar"])), ["20", 20]);      // el montón vacío se va
+  igual(ver(marcar(["borrar"])), ["", null]);
+  igual(ver(marcar(["2", "0", "+", "8", "limpiar"])), ["", null]);
+
+  // Con lo que ya estaba contado: la primera cifra lo reemplaza; «+» le suma; borrar lo corrige
+  igual(ver(empezar(28.5)), ["28,5", 28.5]);
+  igual(ver(marcar(["3"], empezar(28.5))), ["3", 3]);
+  igual(ver(marcar([","], empezar(30))), ["0,", 0]);
+  igual(ver(marcar(["+", "5"], empezar(30))), ["30 + 5", 35]);
+  igual(ver(marcar(["borrar"], empezar(30))), ["3", 3]);
+  igual(ver(empezar(0)), ["0", 0]);
+  igual(ver(marcar(["5"], empezar(0))), ["5", 5]);
+  [null, undefined, NaN, -2, "8"].forEach((malo) => igual(ver(empezar(malo)), ["", null]));
+  const quieto = empezar(12);
+  assert.equal(pulsar(quieto, "x"), quieto);                                     // una tecla que no es del teclado no cambia nada
+});
+
 test("en Siigo se encuentra por nombre, código, referencia de la caja o código de barras", () => {
   const columnas = ["codigo", "nombre", "referencia", "barras", "activo", "disponible", "grupo"].map((clave) => ({ clave, titulo: clave }));
   const fila = (codigo, nombre, referencia, otros = {}) =>
@@ -273,6 +314,55 @@ test("en Siigo se encuentra por nombre, código, referencia de la caja o código
   assert.equal(App.catalogo.buscar(catalogo, "", 3).total + "/" + App.catalogo.buscar(catalogo, "", 3).productos.length, "7/3");
   assert.equal(App.catalogo.buscar(null, "toma").total, 0);
   assert.equal(App.catalogo.buscar(catalogo, "nada parecido").total, 0);
+});
+
+test("lo que lee la cámara o el lector se busca exacto: código de barras, código o referencia", () => {
+  const columnas = ["codigo", "nombre", "referencia", "barras", "activo"].map((clave) => ({ clave, titulo: clave }));
+  const catalogo = App.catalogo.armar({ columnas, filas: [
+    ["0101542", "INTERRUPTOR DOBLE", "ETI113", "7701234567897", "Sí"],
+    ["0101543", "TOMA DOBLE GFCI 15A", "ETI138", "", "Sí"],
+    ["0101544", "TOMA SENCILLA", "ETI1380", "0012345678905", "Sí"],    // un UPC-A guardado como EAN-13
+    ["0101545", "BREAKER 1X20A VIEJO", "BRK-20", "7709998887776", "No"],
+    ["0101546", "BREAKER 1X20A", "BRK-20B", "7709998887776", "Sí"]     // dos productos con el mismo código
+  ] });
+  const codigos = (texto) => [...App.catalogo.porLectura(catalogo, texto)].map((producto) => producto.codigo);
+  assert.deepEqual(codigos("7701234567897"), ["0101542"]);
+  assert.deepEqual(codigos("0101543"), ["0101543"]);          // la etiqueta con el código de Siigo
+  assert.deepEqual(codigos("eti-138"), ["0101543"]);          // la referencia, como la escriba la caja
+  assert.deepEqual(codigos("ETI13"), []);                     // exacto: un pedazo no sirve
+  assert.deepEqual(codigos("012345678905"), ["0101544"]);     // el mismo UPC-A en 12 cifras
+  assert.deepEqual(codigos("7709998887776"), ["0101546", "0101545"]); // los dos, el activo primero
+  assert.deepEqual(codigos(""), []);
+  assert.equal(App.catalogo.porLectura(null, "7701234567897").length, 0);
+  assert.equal(App.catalogo.conBarras(catalogo), 4);
+  assert.equal(App.catalogo.conBarras(null), 0);
+});
+
+test("la cámara: un código con dígito de control vale a la primera y no se repite mientras siga enfrente", () => {
+  const lecturas = App.lecturas.crear({ repetirTras: 1200, veces: 2 });
+  const ean = (texto) => ({ texto, formato: "EAN13" });
+  igual(lecturas.ver([], 0), []);
+  igual(lecturas.ver([ean("7701234567897")], 100), ["7701234567897"]);
+  igual(lecturas.ver([ean("7701234567897")], 200), []);       // el mismo producto sigue frente a la cámara
+  igual(lecturas.ver([ean("7701234567897")], 1300), []);
+  igual(lecturas.ver([], 2000), []);
+  igual(lecturas.ver([ean("7701234567897")], 2600), ["7701234567897"]); // salió más de 1,2 s y volvió: otra lectura
+  // Otro producto, aunque el anterior siga a la vista
+  igual(lecturas.ver([ean("7701234567897"), { texto: " 0101543\n", formato: "code_128" }], 2700), ["0101543"]);
+  // Sin dígito de control: dos cuadros seguidos iguales
+  igual(lecturas.ver([{ texto: "ABC-1", formato: "Code39" }], 3000), []);
+  igual(lecturas.ver([{ texto: "ABC-7", formato: "Code39" }], 3050), []); // leyó distinto: vuelve a empezar
+  igual(lecturas.ver([{ texto: "ABC-7", formato: "code_39" }], 3100), ["ABC-7"]);
+  igual(lecturas.ver([{ texto: "", formato: "EAN13" }, { texto: "x".repeat(81), formato: "QRCode" }, null], 3200), []);
+  // Al reabrir la cámara tras guardar: lo recién contado no se vuelve a abrir mientras siga enfrente
+  lecturas.olvidar();
+  lecturas.recordar("7701234567897", 5000);
+  igual(lecturas.ver([ean("7701234567897")], 5500), []);
+  igual(lecturas.ver([ean("7701234567897")], 6600), []);
+  lecturas.olvidar();
+  igual(lecturas.ver([ean("7701234567897")], 6700), ["7701234567897"]);
+  assert.ok(App.lecturas.conControl("upc_a") && App.lecturas.conControl("QRCode") && App.lecturas.conControl("ITF14"));
+  assert.ok(!App.lecturas.conControl("itf") && !App.lecturas.conControl("Codabar") && !App.lecturas.conControl(""));
 });
 
 test("solo se acepta la URL publicada", () => {
@@ -310,8 +400,31 @@ test("index.html carga todos los archivos y solo archivos que existen", () => {
   const citados = [...html.matchAll(/(?:src|href)="((?:js|css|img|apps-script)\/[^"]+)"/g)].map((m) => m[1]);
   citados.forEach((archivo) => assert.ok(fs.existsSync(path.join(raiz, archivo)), archivo));
   const enDisco = fs.readdirSync(path.join(raiz, "js"), { recursive: true }).filter((f) => f.endsWith(".js")).map((f) => "js/" + f.replace(/\\/g, "/"));
-  enDisco.forEach((archivo) => assert.ok(citados.includes(archivo), archivo));
+  // Lo de js/vendor (el lector de la cámara, 1,3 MB) no se carga al abrir: lo pide camara.js la primera vez que se usa.
+  const camara = fs.readFileSync(path.join(raiz, "js", "pantalla", "camara.js"), "utf8");
+  enDisco.forEach((archivo) => {
+    if (archivo.startsWith("js/vendor/")) {
+      assert.ok(!citados.includes(archivo), archivo + " no va en index.html");
+      assert.ok(camara.includes('"../vendor/' + archivo.slice("js/vendor/".length) + '"'), "camara.js carga " + archivo);
+    } else assert.ok(citados.includes(archivo), archivo);
+  });
   assert.ok(!/<style|<script>|\sstyle=|\son[a-z]+=/.test(html), "el HTML no lleva CSS ni JS adentro");
+});
+
+test("el lector de la cámara viene completo: el .wasm es el que espera su JS y no se pide a internet", () => {
+  const carpeta = path.join(raiz, "js", "vendor");
+  const js = fs.readFileSync(path.join(carpeta, "zxing-lector.js"), "utf8");
+  const base64 = (fs.readFileSync(path.join(carpeta, "zxing-lector-wasm.js"), "utf8").match(/ZXING_LECTOR_WASM = "([A-Za-z0-9+/=]+)"/) || [])[1];
+  assert.ok(base64, "zxing-lector-wasm.js trae el .wasm");
+  const esperado = (js.match(/ZXING_WASM_SHA256=`([0-9a-f]{64})`/) || [])[1];
+  const wasm = Buffer.from(base64, "base64");
+  assert.equal(wasm.subarray(0, 4).toString("hex"), "0061736d"); // «\0asm»: es WebAssembly
+  assert.equal(require("crypto").createHash("sha256").update(wasm).digest("hex"), esperado);
+  assert.ok(fs.existsSync(path.join(carpeta, "LICENCIAS.txt")));
+  // Se le entrega el .wasm ya leído (wasmBinary): así no lo busca en jsDelivr, que es lo que hace si no.
+  const camara = fs.readFileSync(path.join(raiz, "js", "pantalla", "camara.js"), "utf8");
+  assert.match(camara, /wasmBinary/);
+  assert.doesNotMatch(camara, /locateFile|jsdelivr|unpkg|cdnjs/);
 });
 
 test("cada #id que busca el código existe en index.html", () => {

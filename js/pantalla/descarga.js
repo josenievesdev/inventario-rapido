@@ -43,7 +43,7 @@
       bajarAndroid(texto, nombreArchivo);
       return;
     }
-    const direccion = URL.createObjectURL(new Blob(["\ufeff" + texto], { type: "text/csv;charset=utf-8" }));
+    const direccion = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
     crear("a", { href: direccion, download: nombreArchivo }).click();
     setTimeout(() => URL.revokeObjectURL(direccion), 5000);
   }
@@ -54,7 +54,7 @@
       const Share = window.Capacitor.Plugins.Share;
       await Filesystem.writeFile({
         path: nombreArchivo,
-        data: btoa(unescape(encodeURIComponent("\ufeff" + texto))),
+        data: btoa(unescape(encodeURIComponent(texto))),
         directory: "CACHE"
       });
       if (Share) {

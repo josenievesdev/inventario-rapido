@@ -29,6 +29,47 @@ Doble clic en `index.html` (Chrome o Edge). No se instala nada y funciona sin in
 - Si algo está mal suena un pitido y sale un globo en esa casilla. Para quitar el sonido: `sonidoDeError: false` en `js/configuracion/ajustes.js`.
 - Puedes pegar una fila copiada de Excel: cada dato cae en su casilla.
 
+## En el celular o la tablet
+
+Con el dedo la aplicación cambia sola. En el computador sigue igual.
+
+- **El teclado del sistema no sale solo.** Solo aparece si tocas el buscador.
+- **Toca un producto** (en el buscador o en la lista) y sube la **hoja de conteo**: el nombre completo, lo que dice Siigo por bodega, los precios y un teclado de números grande, como el de una caja.
+  - Marca lo contado y pulsa **Guardar**. Con `+` sumas montones: `20 + 8 + 3` guarda 31.
+  - Si ya estaba contado, su cifra sale resaltada: la primera tecla la reemplaza y `+` le suma.
+  - **Compra** pasa el teclado al precio de compra; con él se calculan los precios con ganancia.
+  - **Más datos**: nombre, código Siigo, SKU y precio de venta. La papelera borra el conteo (pide confirmar).
+- **En el buscador**, la tecla Buscar del teclado abre de una vez el producto si escribiste su código exacto; si no, cierra el teclado para que veas la lista. Al guardar vuelves a esa misma lista: así cuentas una familia de productos seguida.
+- **Lo que no está en Siigo:** escríbelo en el buscador y toca «Contar … sin Siigo».
+- **Lector de códigos de barras** (de los que escriben como un teclado): lo leído cae en el buscador sin abrir el teclado del sistema y, si el código está en Siigo, abre su hoja.
+- **Qué pasa al leer:** en **Conteo** abre la hoja para contar; en **Siigo**, la ficha para consultar. El lector debe mandar `Enter` al final (así vienen de fábrica) y el código de barras tiene que estar registrado en Siigo. Un código leído nunca queda como cantidad: con la hoja abierta pasa al producto nuevo si no habías marcado nada, y si no, avisa. En el computador, si hay una fila a medias, también avisa.
+- Abajo: **Conteo**, **Siigo** y **Más** (cifras, hoja de Google, descargas y conexión).
+- **En Siigo**, tocar un producto lo abre en su propia hoja, sobre la lista: el precio en grande, las existencias por bodega y sus datos. Es solo consulta; se cierra con ✕ o tocando fuera. Con el celular acostado se ve al lado de la lista.
+
+## Escanear con la cámara
+
+El botón **Escanear** abre la cámara de atrás con un recuadro, como en la caja del supermercado. Con el dedo flota abajo a la derecha; en el computador sale junto al buscador si el equipo tiene cámara. Pon el código de barras dentro del recuadro: suena un bip, se ve ✓ y pasa esto:
+
+- **En Conteo** abre la hoja para contar ese producto. Al pulsar **Guardar**, la cámara vuelve sola, con lo guardado abajo, lista para el siguiente. Así se cuenta un estante seguido. Para terminar, ✕. Si cierras la hoja sin guardar, la cámara no vuelve.
+- **En Siigo** abre la ficha del producto: el precio en grande, las existencias y los botones **Contar** y **Escanear otro**.
+- **En el computador** llena la fila nueva y deja el cursor en **Contado**.
+
+Si el código no está en Siigo, lo dice y ofrece **Buscar por nombre** o, en Conteo, **Contar sin Siigo** (el código queda como SKU). Abajo se ve cuántos productos de Siigo tienen código de barras: la cámara solo encuentra esos, o los que tengan ese número como código o referencia. Con la cámara abierta, un lector de códigos conectado también sirve.
+
+- **Solo en una página segura.** El navegador presta la cámara si la aplicación se abre con `https` (por ejemplo, el enlace del túnel), con doble clic en `index.html` en el computador o instalada. Con `http://` y una IP, no.
+- **La primera vez pide permiso.** Si se negó, la aplicación dice dónde darlo. En el iPhone: «aA» junto a la dirección › Ajustes del sitio web › Cámara.
+- **Si no lee:** aleja un poco el celular (muy cerca no enfoca), busca luz o prende la linterna (arriba a la derecha, si la cámara tiene).
+- Lee EAN-13, EAN-8, UPC, Code 128, Code 39, Code 93, ITF, Codabar, QR y DataMatrix. En Android usa el lector de Chrome. En el iPhone, en Windows y en la aplicación de escritorio usa zxing, que viene en `js/vendor` y funciona sin internet.
+- No guarda fotos ni manda imágenes a ningún lado: solo lee el código.
+- Para quitar el bip: `sonidoAlLeer: false` en `js/configuracion/ajustes.js`.
+- En la aplicación de Android instalada falta el permiso de cámara: se agrega al empaquetar.
+
+### Probarlo en el negocio
+
+1. En el celular o la tablet, abre la aplicación con el enlace `https` y conéctala a Google Sheets como siempre. El catálogo de Siigo baja solo.
+2. Toca **Escanear** y acepta el permiso de la cámara.
+3. Prueba con productos que tengan código de barras en Siigo: el número de abajo dice cuántos lo tienen. Si un producto no sale, búscalo por nombre: puede que en Siigo le falte el código de barras.
+
 ## Conectar con Google Sheets (una sola vez)
 
 En la aplicación pulsa **Conectar**; allí están los mismos pasos.

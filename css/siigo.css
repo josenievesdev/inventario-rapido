@@ -92,18 +92,18 @@
   .siigo-fila > .c-codigo, .siigo-fila > .c-referencia, .siigo-fila > .c-precio { grid-row: 2; color: var(--tinta-2); font-size: 13px; }
 }
 
-/* ---------- Detalle ---------- */
+/* ---------- Detalle: el panel (siigo-detalle) y lo que muestra de un producto (siigo-producto, también en la hoja del celular) ---------- */
 .siigo-detalle { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; padding: 20px 22px; border-left: 1px solid var(--linea); background: var(--hundido); }
 .siigo-detalle[data-vacio] { display: grid; place-items: center; color: var(--tinta-3); text-align: center; }
 .siigo-sin-eleccion { max-width: 220px; }
-.siigo-detalle h3 { margin: 0; font: 600 19px/1.25 var(--cifra); overflow-wrap: anywhere; }
+.siigo-producto h3 { margin: 0; font: 600 19px/1.25 var(--cifra); overflow-wrap: anywhere; }
 .siigo-claves { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--tinta-2); font-size: 13.5px; }
 .siigo-claves b { color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
-.siigo-detalle h4 {
+.siigo-producto h4 {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 20px 0 4px;
   color: var(--tinta-2); font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
 }
-.siigo-detalle h4 small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: right; }
+.siigo-producto h4 small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: right; }
 .siigo-pares div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--linea-2); }
 .siigo-pares div:last-child { border-bottom: 0; }
 .siigo-pares dt { min-width: 0; color: var(--tinta-2); overflow-wrap: anywhere; }
@@ -111,6 +111,36 @@
 .siigo-pares.cantidades dd { font: 600 16px/1.25 var(--cifra); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .siigo-pares.cantidades div:first-child dd { font-size: 22px; }
 .siigo-pares.datos { margin-top: 20px; font-size: 13.5px; }
+/* En cero o menos: «Agotado» */
+.siigo-pares [data-agotado] dd { color: var(--mal); }
+.siigo-pares [data-agotado] small {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: var(--mal-suave); color: var(--mal);
+  font: 700 11px/1.5 var(--letra); letter-spacing: .3px; text-transform: uppercase; vertical-align: 3px;
+}
+
+/* El precio, grande como en la etiqueta de la tienda; las demás listas, debajo */
+.siigo-precio {
+  margin-top: 16px; padding: 14px 18px 15px; border-radius: 18px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, var(--marca-viva) 0%, var(--marca) 45%, var(--marca-oscura) 100%);
+  box-shadow: 0 10px 26px -14px rgba(42, 21, 51, .7);
+}
+.sp-rotulo { color: var(--lila); font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.sp-valor { margin-top: 2px; font: 600 34px/1.1 var(--cifra); font-variant-numeric: tabular-nums; letter-spacing: -.3px; overflow-wrap: anywhere; }
+.sp-signo { margin-right: 3px; color: var(--pistacho); font-size: .62em; vertical-align: .42em; }
+.sp-nota { margin-top: 3px; color: var(--pistacho); font-size: 13px; font-weight: 500; }
+.siigo-pares.sp-otros { margin-top: 12px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, .16); }
+.sp-otros div { padding: 5px 0; border-bottom-color: rgba(255, 255, 255, .1); }
+.sp-otros dt { color: var(--lila); font-size: 13.5px; }
+.sp-otros dd { font: 600 17px/1.25 var(--cifra); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.siigo-precio[data-sin] { background: var(--lienzo); color: var(--tinta-2); box-shadow: none; }
+.siigo-precio[data-sin] .sp-rotulo { color: var(--tinta-3); }
+.siigo-precio[data-sin] .sp-valor { font-size: 19px; }
+
+/* Contar este producto y escanear otro */
+.siigo-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.siigo-acciones .boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; padding: 0 14px; }
+.siigo-acciones .boton:not(.principal) svg { color: var(--marca-viva); }
+.siigo-acciones .boton.principal svg { color: var(--pistacho); }
 
 /* ---------- Pantallas bajas ---------- */
 @media (max-height: 640px) {
@@ -127,17 +157,21 @@
   .siigo-rotulo { flex-basis: 100%; margin: 0; }
   .siigo-rotulo h2 { font-size: 17px; }
   .siigo-barra .boton { flex: 1 1 auto; justify-content: center; height: 44px; }
-  .siigo-detalle { grid-column: 1; grid-row: 3; max-height: 34dvh; padding: 14px 16px; border-left: 0; border-top: 1px solid var(--linea); }
+  /* El detalle, como una hoja asomada sobre la lista, para que no parezca una fila más. Con el dedo sube en su propia hoja (tactil.css). */
+  .siigo-detalle {
+    grid-column: 1; grid-row: 3; max-height: 34dvh; padding: 16px 16px 14px; border-left: 0; border-top: 1px solid var(--linea-2);
+    border-radius: 16px 16px 0 0; background: var(--papel); box-shadow: 0 -10px 26px -12px rgba(42, 21, 51, .3);
+  }
   .siigo-detalle[data-vacio] { display: none; }
 }
 
-/* Celular acostado: lista y detalle lado a lado. */
-@media (max-width: 940px) and (max-height: 520px) {
+/* Celular acostado: lista y detalle lado a lado (parado y con el teclado abierto también queda bajo: ahí no). */
+@media (max-width: 940px) and (max-height: 520px) and (orientation: landscape) {
   .vista-siigo { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); grid-template-rows: auto minmax(0, 1fr); }
   .siigo-barra { flex-wrap: nowrap; padding: 6px 10px 6px 14px; }
   .siigo-rotulo { flex-basis: auto; }
   .siigo-solo { display: none; }
   .siigo-barra .boton { flex: none; height: 38px; }
-  .siigo-detalle { grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 1px solid var(--linea); }
+  .siigo-detalle { grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 1px solid var(--linea); border-radius: 0; background: var(--hundido); box-shadow: none; }
   .siigo-detalle[data-vacio] { display: grid; }
 }

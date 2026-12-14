@@ -5,6 +5,7 @@
   App.ajustes = {
     version: 1,                   // debe coincidir con VERSION en apps-script/Codigo.gs
     sonidoDeError: true,          // pitido corto cuando una casilla está mal
+    sonidoAlLeer: true,           // «bip» de caja de supermercado cuando la cámara lee un código
     filasPorPagina: 200,          // filas que se dibujan; las demás aparecen al bajar
     esperaParaSubir: 300,         // milisegundos entre guardar una fila y enviarla
     productosPorEnvio: 100,

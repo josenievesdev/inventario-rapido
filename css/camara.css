@@ -1,0 +1,197 @@
+/*
+ * Escanear: el botón (en la cabecera; en el celular, flotando sobre la barra de abajo, al alcance del pulgar)
+ * y la cámara a pantalla completa con el recuadro de la caja del supermercado. En el computador, en una ventana al centro.
+ */
+
+/* ---------- El botón ---------- */
+.escanear {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; height: 42px; padding: 0 18px 0 14px;
+  border: 0; border-radius: 21px; background: var(--marca); color: #fff; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(42, 21, 51, .14); -webkit-tap-highlight-color: transparent; transition: background .15s, transform .08s;
+}
+.escanear svg { color: var(--pistacho); }
+.escanear:hover { background: var(--marca-viva); }
+.escanear:active { transform: scale(.97); }
+[data-tactil] .escanear { height: 46px; padding: 0 20px 0 16px; border-radius: 23px; }
+
+@media (max-width: 940px) {
+  .escanear { order: 1; height: 40px; }
+  /* Con el dedo flota sobre la barra de abajo. Mientras se escribe arriba o se ve la lista del buscador, se aparta. */
+  [data-tactil] .escanear {
+    position: fixed; z-index: 6; right: calc(14px + env(safe-area-inset-right)); bottom: calc(82px + env(safe-area-inset-bottom));
+    height: 56px; padding: 0 22px 0 18px; border-radius: 28px; font-size: 16px;
+    box-shadow: 0 12px 30px rgba(42, 21, 51, .34), 0 2px 6px rgba(42, 21, 51, .18);
+  }
+  [data-tactil] .escanear svg { width: 24px; height: 24px; }
+  [data-tactil] .app:has(.cabecera input:focus) .escanear, [data-tactil] .app:has(#sugerencias:not([hidden])) .escanear { display: none; }
+  /* Lo último de cada lista se puede subir por encima del botón; los mensajes salen encima de él. */
+  [data-tactil] .tabla tbody { padding-bottom: 84px; }
+  [data-tactil] #siigo-resultados { padding-bottom: 76px; }
+  [data-tactil] body:has(#escanear:not([hidden])) #mensaje:is([data-tipo="bien"], [data-tipo="nota"], [data-tipo="error"]):not(.globo) {
+    bottom: calc(152px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 940px) and (max-height: 520px) and (orientation: landscape) {
+  [data-tactil] .escanear { bottom: calc(60px + env(safe-area-inset-bottom)); height: 48px; padding: 0 18px 0 15px; }
+  [data-tactil] body:has(#escanear:not([hidden])) #mensaje:is([data-tipo="bien"], [data-tipo="nota"], [data-tipo="error"]):not(.globo) {
+    bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- La cámara: el video llena todo; afuera del recuadro, oscuro ----------
+   Arriba la cabecera, abajo el pie y en medio el recuadro, que se achica a lo que quede libre: con un aviso abajo, nada lo tapa. */
+.camara {
+  --fondo: #140b18;
+  --recuadro: 460px; /* lo más ancho */
+  --reserva: 64px;   /* bajo el recuadro: la ayuda */
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
+  overflow: hidden; border: 0; background: var(--fondo); color: #fff;
+}
+.camara[open] { display: flex; flex-direction: column; animation: aparecer .18s ease-out; }
+.camara::backdrop { background: rgba(20, 11, 24, .8); }
+@keyframes aparecer { from { opacity: 0; } }
+.cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--fondo); }
+
+.cam-centro {
+  position: relative; flex: 1 1 0; min-height: 0; container-type: size;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 4px 28px;
+}
+.cam-marco {
+  position: relative; flex: none; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(20, 11, 24, .56);
+  width: min(84vw, 460px); /* sin consultas de tamaño (iOS 15) */
+  width: max(120px, min(100%, var(--recuadro), (100cqh - var(--reserva)) * 1.6));
+}
+/* Las cuatro esquinas */
+.cam-marco i { position: absolute; width: 40px; height: 40px; border: 0 solid var(--pistacho); transition: border-color .15s; }
+.cam-marco i:nth-of-type(1) { left: 0; top: 0; border-width: 4px 0 0 4px; border-top-left-radius: 22px; }
+.cam-marco i:nth-of-type(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 22px; }
+.cam-marco i:nth-of-type(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 22px; }
+.cam-marco i:nth-of-type(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 22px; }
+/* La línea que barre, como el láser de la caja */
+.cam-laser {
+  position: absolute; inset: 0 7%; opacity: 0; transition: opacity .2s;
+  background: linear-gradient(transparent calc(50% - 16px), rgba(207, 225, 111, .2) calc(50% - 1.5px), var(--pistacho) calc(50% - 1.5px),
+    var(--pistacho) calc(50% + 1.5px), rgba(207, 225, 111, .2) calc(50% + 1.5px), transparent calc(50% + 16px));
+  animation: barrer 2.4s ease-in-out infinite alternate;
+}
+.camara[data-estado="buscando"] .cam-laser { opacity: 1; }
+@keyframes barrer { from { transform: translateY(-36%); } to { transform: translateY(36%); } }
+/* Leído: un destello, el recuadro entero en verde y ✓ en medio */
+.cam-marco::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.camara[data-estado="leido"] .cam-marco { box-shadow: 0 0 0 100vmax rgba(20, 11, 24, .62), inset 0 0 0 4px var(--pistacho); }
+.camara[data-estado="leido"] .cam-marco::after { animation: destello .4s ease-out; }
+@keyframes destello { from { opacity: .6; } to { opacity: 0; } }
+.cam-listo { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; opacity: 0; }
+.cam-listo svg { box-sizing: content-box; width: 38px; height: 38px; padding: 15px; border-radius: 50%; background: var(--pistacho); color: var(--marca-oscura); stroke-width: 2.6; box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
+.camara[data-estado="leido"] .cam-listo { opacity: 1; animation: listo .3s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes listo { from { opacity: 0; transform: scale(.55); } }
+
+.cam-ayuda {
+  max-width: min(100%, 440px); padding: 9px 18px; border-radius: 20px; background: rgba(20, 11, 24, .64); color: #fff;
+  font-size: 15px; font-weight: 500; line-height: 1.35; text-align: center; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.cam-ayuda:empty { visibility: hidden; }
+.camara:is([data-estado="abriendo"], [data-estado="preparando"]) .cam-ayuda::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 10px; vertical-align: -1px;
+  border: 2px solid rgba(255, 255, 255, .3); border-top-color: var(--pistacho); border-radius: 50%; animation: giro .8s linear infinite;
+}
+
+/* ---------- Arriba: cerrar, qué se hace y la linterna ---------- */
+.cam-cabeza {
+  position: relative; z-index: 1; order: -1; flex: none; display: flex; align-items: center; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 14px calc(12px + env(safe-area-inset-left));
+  background: linear-gradient(rgba(20, 11, 24, .78), rgba(20, 11, 24, .32) 75%, transparent);
+}
+.cam-titulos { flex: 1 1 auto; min-width: 0; }
+.cam-titulos h2 { font: 600 19px/1.2 var(--cifra); letter-spacing: .2px; }
+.cam-modo { margin-top: 2px; color: var(--pistacho); font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; }
+.cam-boton {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .15); color: #fff; -webkit-tap-highlight-color: transparent; transition: background .15s;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.cam-boton svg { width: 24px; height: 24px; }
+.cam-boton:hover, .cam-boton:active { background: rgba(255, 255, 255, .26); }
+.cam-boton[aria-pressed="true"] { background: var(--pistacho); color: var(--marca-oscura); }
+.camara :focus-visible { outline-color: var(--pistacho); }
+
+/* ---------- Abajo: lo guardado o lo que no se encontró, cuántos tienen código y escribirlo ---------- */
+.cam-pie {
+  position: relative; z-index: 1; flex: none; display: grid; justify-items: center; gap: 12px;
+  padding: 26px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background: linear-gradient(transparent, rgba(20, 11, 24, .85) 26px);
+}
+.cam-aviso { width: min(100%, 440px); }
+.cam-barras { max-width: 440px; color: var(--lila); font-size: 12.5px; line-height: 1.35; text-align: center; }
+.cam-barras:empty { display: none; }
+.cam-escribir {
+  display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 23px;
+  background: rgba(255, 255, 255, .08); color: #fff; font-weight: 600; -webkit-tap-highlight-color: transparent; transition: background .15s;
+}
+.cam-escribir:hover, .cam-escribir:active { background: rgba(255, 255, 255, .18); }
+
+/* Lo recién guardado, mientras se busca el siguiente */
+.cam-guardado {
+  display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 18px;
+  background: var(--pistacho); color: var(--marca-oscura); animation: subir .2s ease-out;
+}
+.cam-guardado svg { flex: none; box-sizing: content-box; width: 20px; height: 20px; padding: 5px; border-radius: 50%; background: var(--marca-oscura); color: var(--pistacho); stroke-width: 2.6; }
+.cam-guardado span { flex: 1 1 auto; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cam-guardado small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; opacity: .7; }
+.cam-guardado b { flex: none; font: 700 24px/1 var(--cifra); font-variant-numeric: tabular-nums; }
+
+/* Un código que no está en Siigo */
+.cam-falta {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 16px 16px 16px 14px; border-radius: 20px;
+  background: var(--papel); color: var(--tinta); box-shadow: 0 18px 50px rgba(0, 0, 0, .4); animation: subir .2s ease-out;
+}
+.cam-falta > svg { grid-row: 1 / 3; width: 26px; height: 26px; margin-top: 1px; color: var(--ojo); }
+.cam-falta-titulo { font-weight: 600; line-height: 1.3; }
+.cam-codigo { font: 600 20px/1.3 var(--cifra); letter-spacing: .6px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cam-falta-nota { grid-column: 1 / -1; margin-top: 8px; color: var(--tinta-2); font-size: 13.5px; line-height: 1.4; }
+.cam-botones { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 14px; }
+.cam-botones .boton { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; padding: 6px 12px; border-radius: 13px; line-height: 1.2; white-space: normal; }
+/* Con el aviso a la vista sobra lo demás: la ayuda dice lo mismo y «Buscar por nombre» es «Escribir el código» */
+.camara:has(.cam-falta) :is(.cam-ayuda, .cam-barras, .cam-escribir) { display: none; }
+
+/* Algo impide usar la cámara: qué pasó y qué hacer */
+.cam-falla {
+  position: absolute; left: 50%; top: 50%; z-index: 2; display: grid; justify-items: center; gap: 8px; width: min(calc(100% - 32px), 420px);
+  padding: 26px 22px 20px; border-radius: 24px; background: var(--papel); color: var(--tinta); text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .45); translate: -50% -50%; animation: abrir .2s ease-out;
+}
+.cam-falla > svg { box-sizing: content-box; width: 28px; height: 28px; padding: 12px; border-radius: 50%; background: var(--ojo-suave); color: var(--ojo); }
+.cam-falla h3 { margin: 6px 0 0; font: 600 19px/1.25 var(--cifra); }
+.cam-falla p { color: var(--tinta-2); line-height: 1.45; }
+.cam-falla .cam-botones { flex-direction: column; width: 100%; margin-top: 10px; }
+.cam-falla .cam-botones .boton { flex: none; }
+.camara[data-estado="falla"] :is(.cam-centro, .cam-pie) { visibility: hidden; }
+
+/* ---------- Computador: una ventana al centro ---------- */
+@media (min-width: 941px) {
+  :root:not([data-tactil]) .camara {
+    --recuadro: 440px; width: min(820px, calc(100% - 48px)); height: min(640px, calc(100% - 48px)); margin: auto;
+    border-radius: 24px; box-shadow: 0 30px 90px rgba(20, 11, 24, .5);
+  }
+}
+/* Celular acostado: todo más junto; un aviso va al lado del recuadro, no debajo */
+@media (max-height: 520px) {
+  .camara { --recuadro: 420px; --reserva: 48px; }
+  .cam-centro { gap: 8px; }
+  .cam-cabeza { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; }
+  .cam-pie { padding-top: 10px; gap: 8px; }
+  .cam-barras { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .camara:has(.cam-falta)[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(420px, 50%); }
+  .camara:has(.cam-falta) .cam-cabeza { grid-area: 1 / 1 / 2 / -1; }
+  .camara:has(.cam-falta) .cam-centro { grid-area: 2 / 1; }
+  .camara:has(.cam-falta) .cam-pie {
+    grid-area: 2 / 2; align-content: center; background: none;
+    padding: 0 calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cam-laser { animation: none; }
+}

@@ -214,8 +214,12 @@
   function irAlRepetido() { if (repetido) App.tabla.irA(repetido.id, "stock"); }
   function hayRepetido() { return Boolean(repetido); }
 
-  /** Sin borrador, busca el siguiente artículo. Con un producto, continúa su conteo. */
+  /**
+   * Sin borrador, busca el siguiente artículo. Con un producto, continúa su conteo.
+   * Con el dedo no hace nada: el teclado del sistema solo sale si se toca una casilla.
+   */
   function enfocar() {
+    if (App.tactil.activo()) return;
     if (App.vistas.esSiigo()) { App.vistaSiigo.enfocar(); return; }
     if (!tieneAlgo()) { App.sugerencias.enfocar(); return; }
     const nombre = App.celdas.enFila(fila, "nombre");

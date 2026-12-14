@@ -28,5 +28,11 @@
     return svg;
   }
 
-  App.dom = { buscar, crear, icono };
+  /** ¿El clic o el toque cayó fuera del elemento? En una ventana abierta, eso es el fondo oscuro. */
+  function fuera(elemento, { clientX, clientY }) {
+    const sitio = elemento.getBoundingClientRect();
+    return clientX < sitio.left || clientX > sitio.right || clientY < sitio.top || clientY > sitio.bottom;
+  }
+
+  App.dom = { buscar, crear, icono, fuera };
 })(globalThis.App = globalThis.App || {});
