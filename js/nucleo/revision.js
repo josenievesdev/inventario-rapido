@@ -5,13 +5,15 @@
 (function (App) {
   "use strict";
 
-  const SIN_PESO = new Set(["de", "del", "el", "la", "los", "las"]); // «TUBO DE 1/2» y «TUBO 1/2» son lo mismo
+  // «TUBO DE 1/2» y «TUBO 1/2» son lo mismo, y «POLO A TIERRA» y «POLO TIERRA». «sin» sí cuenta.
+  const SIN_PESO = new Set(["de", "del", "el", "la", "los", "las", "a", "al", "y", "e", "con", "para", "en"]);
   const MARCA_DESDE = 3; // una referencia sin números repetida en tantos productos no es una referencia
 
   /* El orden en que se muestran: primero lo que más enreda al buscar y al contar. */
   const PUNTOS = [
     ["repetidos", "Posibles repetidos", "El mismo producto escrito de varias maneras: las existencias quedan repartidas. Míralos antes de decidir, pueden ser distintos."],
     ["barrasRepetidas", "Mismo código de barras", "Al escanear no se sabe cuál de los dos es."],
+    ["referenciasRepetidas", "Misma referencia de fábrica", "La referencia es el código del fabricante: si dos productos la comparten, casi seguro son el mismo."],
     ["marcaEnReferencia", "Referencia que no parece de fábrica", "Se repite en varios productos y no tiene números: suele ser la marca. La marca tiene su propia casilla en Siigo."],
     ["nombres", "Nombres con minúsculas o espacios de más", "Se propone el mismo nombre en mayúsculas y sin espacios sobrantes."],
     ["negativos", "Cantidad negativa", "Algo se registró mal: quizá falta una compra o se facturó otro producto."],
@@ -19,17 +21,34 @@
     ["sinBarras", "Sin código de barras", "La cámara y el lector solo lo encuentran por su código o referencia."]
   ];
 
+  /* Maneras distintas de nombrar lo mismo, sobre el texto ya sin tildes ni mayúsculas. Se amplía cuando aparezcan más. */
+  const SINONIMOS = [
+    [/\btoma[ -]?corrientes?\b/g, "tomacorriente"],
+    [/\btomas?\b/g, "tomacorriente"]
+  ];
+
+  /** «tubos»→«tubo», «cables»→«cable», «conectores»→«conector», «paneles»→«panel». Las palabras cortas (mm, pvc, led) quedan igual. */
+  function singular(palabra) {
+    if (palabra.length <= 3) return palabra;
+    if (/[aeiou][rnld]es$/.test(palabra)) return palabra.slice(0, -2);
+    if (/s$/.test(palabra) && !/(?:ss|is|us)$/.test(palabra)) return palabra.slice(0, -1);
+    return palabra;
+  }
+
   /**
-   * Las palabras del nombre sin importar orden, tildes, mayúsculas, signos ni espacios entre número y unidad.
-   * «Cable #12 rojo» y «CABLE ROJO 12» dan lo mismo; «1/2» y «2,5» se conservan enteros.
+   * Las palabras del nombre sin importar orden, tildes, mayúsculas, plural, signos ni espacios entre número y unidad.
+   * «Cable #12 rojo» y «CABLE ROJO 12» dan lo mismo, «TUBOS» y «tubo» también, y «TOMA» y «TOMACORRIENTE».
+   * «1/2» y «2,5» se conservan enteros.
    */
   function huella(nombre) {
-    const palabras = App.textos.comparable(nombre)
+    const texto = SINONIMOS.reduce((t, [patron, por]) => t.replace(patron, por), App.textos.comparable(nombre))
       .replace(/(\d),(?=\d)/g, "$1.")
       .replace(/([a-z])(?=\d)/g, "$1 ")
-      .replace(/(\d)(?=[a-z])/g, "$1 ")
-      .match(/\d+(?:[./]\d+)*|[a-z]+/g) || [];
-    return palabras.filter((palabra) => !SIN_PESO.has(palabra)).sort().join(" ");
+      .replace(/(\d)(?=[a-z])/g, "$1 ");
+    const palabras = (texto.match(/\d+(?:[./]\d+)*|[a-z]+/g) || []).map(singular);
+    // La «a» después de un número son amperios: «BREAKER 20 A» no es «BREAKER 20».
+    const pesa = (palabra, k) => !SIN_PESO.has(palabra) || (palabra === "a" && /\d/.test(palabras[k - 1] || ""));
+    return palabras.filter(pesa).sort().join(" ");
   }
 
   const ordenado = (nombre) => App.textos.limpiar(nombre).toLocaleUpperCase("es");
@@ -73,6 +92,13 @@
     agrupar(activos, (p) => App.catalogo.clave(p.barras)).forEach((lista) => {
       if (lista.length < 2) return;
       lista.forEach((producto) => anotar("barrasRepetidas", producto, "Barras " + producto.barras + " · en " + lista.length + " productos"));
+    });
+
+    // Solo las que tienen números y algo de largo: las de solo letras suelen ser la marca (va en el punto siguiente).
+    const sku = (p) => { const r = App.catalogo.clave(p.referencia); return r.length >= 3 && /\d/.test(r) ? r : ""; };
+    agrupar(activos, sku).forEach((lista) => {
+      if (lista.length < 2) return;
+      lista.forEach((producto) => anotar("referenciasRepetidas", producto, "Referencia " + producto.referencia + " · en " + lista.length + " productos"));
     });
 
     const sinNumeros = (p) => { const r = App.textos.comparable(p.referencia); return r && !/\d/.test(r) ? r : ""; };

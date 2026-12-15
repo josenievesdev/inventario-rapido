@@ -451,9 +451,24 @@ test("revisar datos: el mismo producto escrito de varias maneras se agrupa", () 
   assert.notEqual(huella("TUBO 1/2"), huella("TUBO 3/4"));
   assert.notEqual(huella("BREAKER 20A"), huella("BREAKER 30A"));
   assert.notEqual(huella("CABLE 12"), huella("CABLE 1 2")); // 12 no es 1 y 2
+  // Plural y maneras de nombrar lo mismo
+  assert.equal(huella("TUBOS PVC 1/2"), huella("tubo pvc 1/2"));
+  assert.equal(huella("CABLES ROJOS 12"), huella("CABLE ROJO 12"));
+  assert.equal(huella("CONECTORES 3/4"), huella("CONECTOR 3/4"));
+  assert.equal(huella("UNIONES PVC"), huella("UNION PVC"));
+  assert.equal(huella("BOMBILLOS LEDS 9W"), huella("BOMBILLO LED 9W"));
+  assert.equal(huella("TOMA DOBLE"), huella("TOMACORRIENTE DOBLE"));
+  assert.equal(huella("TOMAS DOBLES"), huella("Toma corriente doble"));
+  assert.equal(huella("TOMA-CORRIENTES DOBLE"), huella("tomacorriente doble"));
+  assert.equal(huella("CINTA AISLANTE GRIS"), huella("CINTAS AISLANTES GRIS")); // «gris» no pierde la s
+  assert.notEqual(huella("TOMA DOBLE"), huella("TOMA SENCILLA"));
+  assert.equal(huella("TOMAS DOBLES CON POLO A TIERRA"), huella("TOMACORRIENTE DOBLE POLO TIERRA"));
+  assert.notEqual(huella("BREAKER 20 A"), huella("BREAKER 20")); // amperios
+  assert.equal(huella("BREAKER 20A"), huella("breaker 20 a"));
+  assert.notEqual(huella("TUBO SIN ROSCA"), huella("TUBO ROSCA"));
 });
 
-test("revisar datos: repetidos, nombres, referencias con la marca, negativos, sin precio y sin barras", () => {
+test("revisar datos: repetidos, misma referencia, nombres, referencias con la marca, negativos, sin precio y sin barras", () => {
   const columnas = ["codigo", "nombre", "referencia", "barras", "marca", "tipo", "activo", "disponible"].map((clave) => ({ clave, titulo: clave }))
     .concat([{ clave: "bodega:9", titulo: "Bodega CR 9", nombre: "CR 9" }, { clave: "precio:COP|1", titulo: "Precio de venta 1" }]);
   const catalogo = App.catalogo.armar({ columnas, filas: [
@@ -463,13 +478,15 @@ test("revisar datos: repetidos, nombres, referencias con la marca, negativos, si
     ["4", "BREAKER 30A", "schneider", "", "", "Producto", "Sí", 4, 4, null],
     ["5", "TOMA  DOBLE", "N/A", "7703", "LEVITON", "Producto", "Sí", 1, 1, 9000],
     ["6", "CABLE ROJO 12", "", "", "", "Producto", "No", 0, 0, 5000],      // inactivo: no se revisa
-    ["7", "INSTALACION", "", "", "", "Servicio", "Sí", null, null, 50000]  // servicio: no lleva barras
+    ["7", "INSTALACION", "", "", "", "Servicio", "Sí", null, null, 50000], // servicio: no lleva barras
+    ["8", "CABLE THW 12 ROJO", "thw 12r", "7704", "", "Producto", "Sí", 2, 2, 5000]  // misma referencia que el 1
   ] });
   const r = App.revision.analizar(catalogo);
   const de = (clave) => (r.puntos.find((p) => p.clave === clave) || { casos: [] }).casos.map((c) => c.producto.codigo);
-  assert.equal(r.revisados, 6);
+  assert.equal(r.revisados, 7);
   igual(de("repetidos"), ["1", "2"]);
   igual(de("barrasRepetidas"), ["1", "2"]);
+  igual(de("referenciasRepetidas"), ["1", "8"]);
   igual(de("marcaEnReferencia"), ["2", "3", "4"]);  // SCHNEIDER en 3 productos; «N/A» solo una vez
   igual(de("nombres"), ["2", "5"]);
   igual(de("negativos"), ["3"]);

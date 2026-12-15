@@ -199,7 +199,7 @@
 .revision-punto header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .revision-punto h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; font: 600 16.5px/1.25 var(--cifra); }
 .revision-punto h3 b { padding: 1px 9px; border-radius: 20px; background: var(--ojo-suave); color: var(--ojo); font: 700 13.5px/1.5 var(--cifra); font-variant-numeric: tabular-nums; }
-.revision-punto[data-clave="repetidos"] h3 b, .revision-punto[data-clave="negativos"] h3 b, .revision-punto[data-clave="barrasRepetidas"] h3 b { background: var(--mal-suave); color: var(--mal); }
+.revision-punto[data-clave="repetidos"] h3 b, .revision-punto[data-clave="negativos"] h3 b, .revision-punto[data-clave="barrasRepetidas"] h3 b, .revision-punto[data-clave="referenciasRepetidas"] h3 b { background: var(--mal-suave); color: var(--mal); }
 .revision-bajar { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 38px; padding: 0 12px; }
 .revision-bajar svg { width: 18px; height: 18px; color: var(--marca-viva); }
 .revision-porque { margin-top: 4px; color: var(--tinta-2); font-size: 13.5px; line-height: 1.4; }

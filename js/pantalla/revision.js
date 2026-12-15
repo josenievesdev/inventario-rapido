@@ -123,7 +123,7 @@
   }
 
   function archivo(clave) {
-    return { repetidos: "repetidos", barrasRepetidas: "barras-repetidas", marcaEnReferencia: "referencias", nombres: "nombres",
+    return { repetidos: "repetidos", barrasRepetidas: "barras-repetidas", referenciasRepetidas: "referencias-repetidas", marcaEnReferencia: "referencias", nombres: "nombres",
       negativos: "negativos", sinPrecio: "sin-precio", sinBarras: "sin-barras" }[clave] || clave;
   }
 

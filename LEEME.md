@@ -179,8 +179,9 @@ Para esto hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión** (
 
 **Revisar datos**, arriba en la vista de Siigo, revisa los productos activos de la copia y muestra:
 
-- **Posibles repetidos:** el mismo nombre con las palabras en otro orden, con minúsculas, tildes o espacios distintos («Cable #12 rojo» y «CABLE ROJO 12»). No encuentra los que tienen palabras distintas («TOMA» y «TOMACORRIENTE»): esos hay que verlos a ojo. Míralos antes de unirlos: pueden ser productos distintos.
+- **Posibles repetidos:** el mismo nombre con las palabras en otro orden, con minúsculas, tildes, plurales o espacios distintos («Cable #12 rojo» y «CABLES ROJOS 12», «TUBOS PVC» y «tubo pvc»). «TOMA» y «TOMACORRIENTE» cuentan como lo mismo; otras maneras de nombrar lo mismo, o los errores de escritura, todavía hay que verlas a ojo (avisa cuáles aparecen y se agregan en `js/nucleo/revision.js`, en `SINONIMOS`). Míralos antes de unirlos: pueden ser productos distintos.
 - **Mismo código de barras** en dos productos: al escanear no se sabe cuál es.
+- **Misma referencia de fábrica** (con números, como un SKU) en dos productos: casi seguro son el mismo.
 - **Referencia que no parece de fábrica:** sin números y repetida en tres o más productos, o igual a una marca. Suele ser la marca puesta en la referencia.
 - **Nombres con minúsculas o espacios de más**, con el nombre propuesto en mayúsculas.
 - **Cantidad negativa**, **sin precio** y **sin código de barras**.
