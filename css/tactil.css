@@ -240,12 +240,27 @@
 .hs-pie .boton span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hs-pie .boton:not(.principal) svg { color: var(--marca-viva); }
 .hs-pie .boton.principal svg { color: var(--pistacho); }
-@media (min-width: 720px) {
-  .hoja-siigo { width: min(640px, calc(100% - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding-bottom: 0; border-radius: 24px; box-shadow: 0 30px 90px rgba(42, 21, 51, .38); }
+/* Tableta (desde 600 de ancho, también las pequeñas): al centro y no pegada abajo; la foto más grande, y el precio y las existencias lado a lado. */
+@media (min-width: 600px) {
+  .hoja-siigo { width: min(780px, calc(100% - 48px)); max-height: calc(100dvh - 48px); margin: auto; padding-bottom: 0; border-radius: 26px; box-shadow: 0 30px 90px rgba(42, 21, 51, .38); }
   .hoja-siigo[open] { animation-name: abrir; }
-  .hs-cuerpo { padding: 4px 24px 24px; }
-  .hs-cuerpo h2 { font-size: 24px; }
-  .hs-pie { padding: 14px 24px 18px; }
+  .hoja-siigo .hc-cabeza { padding: 12px 12px 0 28px; }
+  .hs-cuerpo { padding: 6px 28px 26px; }
+  .hs-cuerpo h2 { font-size: 26px; }
+  .hs-cuerpo .siigo-cabeza { gap: 20px; }
+  .hs-cuerpo .siigo-foto { width: 112px; gap: 6px; border-radius: 22px; }
+  .hs-cuerpo .siigo-foto svg { width: 50px; height: 50px; }
+  .hs-cuerpo .siigo-foto span { font-size: 12px; }
+  .hs-cuerpo .siigo-claves { gap: 4px 18px; margin-top: 8px; font-size: 14.5px; }
+  .hs-cuerpo .siigo-pares.datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 22px; }
+  .hs-cuerpo .siigo-pares.datos div:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .hs-pie { padding: 14px 28px 20px; }
+  .hs-pie .boton { height: 58px; font-size: 16.5px; }
+}
+@media (min-width: 720px) {
+  .hs-cuerpo .siigo-resumen:has(.siigo-precio) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 20px; margin-top: 22px; }
+  .hs-cuerpo .siigo-resumen .siigo-precio { margin-top: 0; }
+  .hs-cuerpo .siigo-resumen:has(.siigo-precio) h4 { margin-top: 2px; }
 }
 
 /* ---------- Menú «Más» del celular: sube desde abajo ---------- */

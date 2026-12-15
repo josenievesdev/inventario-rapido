@@ -314,8 +314,8 @@
   }
 
   /**
-   * Lo que se ve de un producto: el nombre, el precio en grande, las existencias y, en el panel, los botones.
-   * En la hoja, el nombre la titula y los botones van fijos abajo (hs-pie).
+   * Lo que se ve de un producto: el recuadro de la foto con el nombre, el precio en grande, las existencias y, en el panel, los botones.
+   * En la hoja, el nombre la titula y los botones van fijos abajo (hs-pie). En la tableta, el precio y las existencias van lado a lado.
    */
   function contenido(producto, enLaHoja) {
     const actual = buscadoEn;
@@ -327,17 +327,24 @@
       nodos.push(cerrar);
     }
     nodos.push(
-      crear(enLaHoja ? "h2" : "h3", { id: enLaHoja ? "hs-nombre" : null, texto: producto.nombre || "(sin nombre)" }),
-      crear("p", { clase: "siigo-claves" }, ...claves.map(([nombre, valor]) => crear("span", {}, nombre + " ", crear("b", { texto: valor })))),
-      ...(actual.listas.length ? [precio(producto, actual)] : []),
-      crear("h4", { texto: "Existencias" }),
-      existencias(producto, actual),
+      crear("div", { clase: "siigo-cabeza" }, foto(),
+        crear("div", { clase: "siigo-titulo" },
+          crear(enLaHoja ? "h2" : "h3", { id: enLaHoja ? "hs-nombre" : null, texto: producto.nombre || "(sin nombre)" }),
+          crear("p", { clase: "siigo-claves" }, ...claves.map(([nombre, valor]) => crear("span", {}, nombre + " ", crear("b", { texto: valor })))))),
+      crear("div", { clase: "siigo-resumen" },
+        ...(actual.listas.length ? [precio(producto, actual)] : []),
+        crear("section", { clase: "siigo-existencias", "aria-label": "Existencias" }, crear("h4", { texto: "Existencias" }), existencias(producto, actual))),
       ...(enLaHoja ? [] : [crear("div", { clase: "siigo-acciones" }, ...acciones(producto))]),
       pares("datos", [["Grupo", producto.grupo], ["Tipo", producto.tipo], ["Unidad", producto.unidad], ["Activo", producto.activo],
         ["Controla inventario", producto.controla], ["Marca", producto.marca], ["Modelo", producto.modelo],
         ["Creado", fecha(producto.creado)], ["Última modificación", fecha(producto.modificado)]].filter(([, valor]) => valor))
     );
     return nodos;
+  }
+
+  /** Siigo no guarda fotos de los productos: en su lugar, un recuadro con la caja. */
+  function foto() {
+    return crear("div", { clase: "siigo-foto", "aria-hidden": "true" }, App.dom.icono("caja"), crear("span", { texto: "Sin foto" }));
   }
 
   /** El precio, grande como en la etiqueta: el de la primera lista que lo tenga; las demás listas, debajo. */

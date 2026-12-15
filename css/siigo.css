@@ -97,6 +97,18 @@
 .siigo-detalle[data-vacio] { display: grid; place-items: center; color: var(--tinta-3); text-align: center; }
 .siigo-sin-eleccion { max-width: 220px; }
 .siigo-producto h3 { margin: 0; font: 600 19px/1.25 var(--cifra); overflow-wrap: anywhere; }
+/* Arriba, como en una tienda: el recuadro de la foto y al lado el nombre y los códigos. Siigo no guarda fotos: va la caja. */
+.siigo-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.siigo-foto {
+  display: grid; place-content: center; justify-items: center; gap: 3px; width: 64px; aspect-ratio: 1; border: 1px solid var(--linea);
+  border-radius: 16px; background: linear-gradient(150deg, var(--papel) 0%, var(--lienzo) 100%); color: var(--marca-viva);
+}
+.siigo-foto svg { width: 30px; height: 30px; stroke-width: 1.4; }
+.siigo-foto span { color: var(--tinta-3); font-size: 10.5px; font-weight: 600; line-height: 1; }
+.siigo-cabeza .siigo-claves { margin-top: 6px; }
+/* En el panel angosto de al lado, el recuadro vacío solo le quitaría espacio al nombre. */
+.siigo-detalle .siigo-cabeza { display: block; }
+.siigo-detalle .siigo-foto { display: none; }
 .siigo-claves { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--tinta-2); font-size: 13.5px; }
 .siigo-claves b { color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
 .siigo-producto h4 {
