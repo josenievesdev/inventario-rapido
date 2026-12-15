@@ -38,6 +38,12 @@ También trae una copia del catálogo de Siigo a la pestaña «Siigo» y la mues
 | Un código sin dígito de control (Code 39, Codabar…) tiene que salir igual en dos cuadros seguidos | Esos formatos no se autocomprueban: un solo cuadro borroso podía dar otro producto |
 | Con el dedo, en Conteo, al guardar la hoja la cámara vuelve sola, y el código recién contado no se relee mientras siga enfrente | Se cuenta un estante seguido sin tocar «Escanear» cada vez, y sin contar dos veces el mismo producto |
 | Lo leído se busca exacto (`catalogo.porLectura`): código de barras, código o referencia, y el UPC-A también como EAN-13 con un 0 delante | Una lectura no debe abrir un producto parecido. Si varios comparten el código, se muestra la lista |
+| Las correcciones a productos de Siigo pasan con la plantilla de Excel de Siigo («modificar productos existentes»), no con la API | La persona revisa el archivo y lo sube; la aplicación sigue sin escribir en Siigo. Escribir por la API (PUT) queda para después, con aprobación |
+| La plantilla se lee tal como venga: las columnas se reconocen por su título y solo se tocan las celdas corregidas | No tenemos la plantilla real; así sirve aunque Siigo cambie el orden o agregue columnas |
+| El archivo de salida es la misma plantilla con solo las filas corregidas (de a 500), sin fórmulas en esas filas | Siigo recibe hasta 500 por archivo; una fila sin cambios podría reescribir datos que alguien cambió en Siigo |
+| El Excel se abre y se arma en el navegador, con `DecompressionStream` y `CompressionStream` | Sin librerías ni internet, y funciona con doble clic |
+| Cada corrección guarda cómo estaba el producto en Siigo; si Siigo cambió después, ese dato no se pasa | No se pisa lo que alguien arregló directo en Siigo |
+| Con una ventana abierta, el mensaje breve se muestra dentro de ella | Afuera quedaba detrás de su fondo oscuro, y los lectores de pantalla no lo leían |
 
 ## Capas
 
@@ -66,6 +72,7 @@ inventario-rapido/
 │  ├─ avisos.css           mensajes, globo de error y avisos
 │  ├─ dialogos.css         ventanas
 │  ├─ siigo.css            vista de Siigo (F2)
+│  ├─ correccion.css       corregir productos y pasarlos a Siigo
 │  ├─ movil.css            celular y tableta parada: barra de abajo, filtros con nombre, tarjetas
 │  ├─ tactil.css           con el dedo: hoja de conteo, teclado de números y menú «Más»
 │  └─ camara.css           el botón «Escanear» y la cámara con su recuadro
@@ -85,12 +92,17 @@ inventario-rapido/
 │  │  ├─ cuenta.js         el teclado de números de la hoja de conteo (20 + 8 + 3)
 │  │  ├─ lecturas.js       qué códigos de la cámara valen: dígito de control, dos cuadros y no repetir
 │  │  ├─ revision.js       qué conviene arreglar en Siigo: repetidos, nombres, referencias, negativos…
+│  │  ├─ correcciones.js   correcciones a productos de Siigo: limpiar, validar, qué falta pasar
+│  │  ├─ zip.js            abrir y armar archivos .zip (un .xlsx es un zip)
+│  │  ├─ xlsx.js           leer una hoja de Excel y cambiar celdas sin tocar lo demás
+│  │  ├─ plantilla.js      la plantilla de Siigo para modificar productos: reconocerla y llenarla
 │  │  └─ eventos.js        avisos entre módulos
 │  ├─ datos/
 │  │  ├─ almacen.js        guardado en el navegador y unión de las dos copias
 │  │  ├─ respaldo.js       segunda copia, a prueba de apagones
 │  │  ├─ inventario.js     único lugar que cambia productos
-│  │  └─ copia-siigo.js    la copia del catálogo de Siigo en este equipo
+│  │  ├─ copia-siigo.js    la copia del catálogo de Siigo en este equipo
+│  │  └─ cambios-siigo.js  las correcciones guardadas en este equipo
 │  ├─ google/
 │  │  ├─ conexion.js       una petición a Apps Script
 │  │  ├─ sincronizador.js  cuándo subir, leer y reintentar
@@ -113,8 +125,10 @@ inventario-rapido/
 │  │  ├─ vistas.js         qué muestra la zona principal: el conteo o Siigo
 │  │  ├─ siigo.js          vista de Siigo: todo el catálogo, buscar y ver un producto (al lado o, con el dedo, en una hoja)
 │  │  ├─ camara.js         escanear con la cámara: encenderla, leer el recuadro y llevar al producto
-│  │  ├─ descarga.js       CSV de respaldo y CSV de diferencias para el contador
+│  │  ├─ descarga.js       CSV de respaldo, CSV de diferencias para el contador y la plantilla llena
 │  │  ├─ revision.js       ventana «Revisar datos»: lo que conviene arreglar en Siigo, con ejemplos y su lista
+│  │  ├─ correccion.js     ventana «Corregir productos»: tarjetas, guardar y el lector de barras
+│  │  ├─ plantilla.js      ventana «Pasar a Siigo»: elegir la plantilla y bajarla llena
 │  │  └─ dom.js            crear y buscar elementos
 │  ├─ vendor/              zxing-wasm 3.1.9 sin cambios, su .wasm en base64 y LICENCIAS.txt (MIT y Apache-2.0)
 │  └─ inicio.js            une todo

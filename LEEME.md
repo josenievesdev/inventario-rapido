@@ -186,9 +186,33 @@ Para esto hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión** (
 - **Nombres con minúsculas o espacios de más**, con el nombre propuesto en mayúsculas.
 - **Cantidad negativa**, **sin precio** y **sin código de barras**.
 
-Tocar un ejemplo lo abre en la vista de Siigo. **Lista**, en cada punto, descarga ese problema en un CSV; **Descargar todo** baja un producto por fila con todo lo que tiene (los que solo no tienen código de barras van en su propia lista). Las columnas **Nombre propuesto** y **Marca propuesta** sirven para corregir varios a la vez con la plantilla de Excel de Siigo para **modificar productos existentes** (de a 500 por archivo; no le cambies las columnas): prueba primero con pocos.
+Tocar un ejemplo lo abre en la vista de Siigo. **Lista**, en cada punto, descarga ese problema en un CSV; **Descargar todo** baja un producto por fila con todo lo que tiene (los que solo no tienen código de barras van en su propia lista). Los nombres y las marcas propuestas se arreglan con **Corregir**, abajo (ver «Corregir productos y pasarlos a Siigo»).
 
-**No cambia nada en Siigo.** Se corrige en Siigo y, después de **Actualizar desde Siigo**, lo arreglado deja de salir. En Siigo, un producto con movimientos no se puede borrar, solo inactivar: lo inactivo no se revisa.
+**No cambia nada en Siigo.** Lo que se arregla en Siigo, a mano o con la plantilla, deja de salir después de **Actualizar desde Siigo**. En Siigo, un producto con movimientos no se puede borrar, solo inactivar: lo inactivo no se revisa.
+
+### Corregir productos y pasarlos a Siigo
+
+**Corregir**, abajo en «Revisar datos» (o **Corregir datos** en la ficha de un producto), muestra una tarjeta por producto con su **nombre**, **referencia de fábrica**, **marca** y **código de barras**. Lo que cambia frente a Siigo se ve resaltado, con lo que dice Siigo debajo.
+
+- **Nombres** y **Marca en la referencia** traen lo que encontró «Revisar datos», ya propuesto: el nombre en mayúsculas y sin espacios de más; la marca pasada a su casilla y la referencia vacía, para el código de fábrica (SKU) si lo tienes a mano. Revisa la tarjeta y pulsa **Guardar** (o `Enter`), o **Dejar como está** si así está bien: no vuelve a salir mientras ese dato no cambie en Siigo. **Guardar los N** guarda toda la lista tal como se propone, solo los datos de esa lista, y pide un segundo toque.
+- **Buscar otro producto** corrige cualquiera, por nombre, código o referencia.
+- **Guardados** muestra lo corregido; **Quitar el cambio** lo deshace.
+- El código de barras se lee con el lector o con la cámara (el botón junto a su casilla): lo leído queda en esa casilla aunque el cursor esté en otra, y no se guarda solo. Si otro producto ya tiene ese código, avisa.
+
+Nombre y marca quedan en mayúsculas. El código del producto no se corrige: es con lo que Siigo reconoce cada uno.
+
+**Lo corregido se guarda en este equipo**, con el mismo guardado doble del conteo. No viaja a la hoja ni a otros equipos: la plantilla se llena en el mismo equipo donde se corrigió. **Lista de cambios** baja un CSV con todo lo corregido, para revisarlo o mostrárselo a alguien.
+
+**Pasar a Siigo.** La aplicación no escribe en Siigo: arma el archivo y tú lo subes.
+
+1. En Siigo, en el engranaje ⚙ › **Productos y servicios** › **Importación** › **Productos y servicios**: «Descargar plantilla para modificar los productos existentes». Elige el grupo de inventario y marca los campos **nombre, referencia de fábrica, marca y código de barras**.
+2. En la aplicación: **Pasar a Siigo** › **Elegir la plantilla**, y elige ese archivo. Se lee en este equipo, no se manda a ningún lado. Reconoce las columnas por su título y dice cuáles va a llenar.
+3. Baja el archivo que arma: la misma plantilla, solo con los productos corregidos y solo con lo corregido cambiado; las demás columnas quedan como vinieron de Siigo. Van hasta 500 productos por archivo, como pide Siigo.
+4. En Siigo, en la misma pantalla: «Selecciona un archivo» › **Importar** › **Continuar**. Luego **Actualizar desde Siigo**: lo que ya está así en Siigo sale de «Guardados».
+
+**La primera vez, sube la «Prueba con 3 productos»** y mira esos productos en Siigo: que quedaron con su mismo código, sin repetirse, y que la referencia que debía quedar vacía sí quedó vacía. Si Siigo deja la referencia como estaba, es que ignora las celdas vacías: escribe el SKU en la referencia antes de pasarlos. Si algo sale mal, no subas los demás.
+
+Si alguien cambió un dato en Siigo después de que lo corregiste, ese dato no va en el archivo, para no pisarlo: sale en «Guardados» con un aviso. Si un producto corregido no viene en la plantilla, es de otro grupo de inventario: baja la plantilla de ese grupo. Si la plantilla vino sin productos, cada fila se llena con lo que dice la copia de Siigo más lo corregido; revisa las demás columnas antes de subirla.
 
 ### Si algo falla
 

@@ -74,9 +74,12 @@
     return Object.keys(localStorage).filter((clave) => clave.startsWith(PREFIJO)).map((clave) => clave.slice(PREFIJO.length));
   }
 
-  function cargarProductos() {
-    return claves().filter((clave) => clave.startsWith(PRODUCTO)).map((clave) => leer(clave)).filter(Boolean);
+  /** Los valores de todas las claves que empiezan así. */
+  function listar(prefijo) {
+    return claves().filter((clave) => clave.startsWith(prefijo)).map((clave) => leer(clave)).filter(Boolean);
   }
+
+  function cargarProductos() { return listar(PRODUCTO); }
 
   function guardarProducto(producto) { escribir(PRODUCTO + producto.id, producto); }
   function quitarProducto(id) { quitar(PRODUCTO + id); }
@@ -181,5 +184,5 @@
     return true;
   }
 
-  App.almacen = { disponible, preparar, leer, escribir, quitar, cargarProductos, guardarProducto, quitarProducto, alCambiarFuera };
+  App.almacen = { disponible, preparar, leer, escribir, quitar, listar, cargarProductos, guardarProducto, quitarProducto, alCambiarFuera };
 })(globalThis.App = globalThis.App || {});

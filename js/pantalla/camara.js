@@ -38,7 +38,8 @@
   let lector = null;      // promesa de { tipo, leer(lienzo, contexto) }: se prepara una vez
   let flujo = null;       // la cámara encendida
   let sesion = 0;         // cada encendido: lo que llegue tarde de uno anterior se descarta
-  let modo = "conteo";    // o "siigo": lo dice la vista en que se abrió
+  let modo = "conteo";    // o "siigo": lo dice la vista en que se abrió; "captura" al leer para una casilla
+  let captura = null;     // en "captura": { capturar(texto), escribir() } de quien la abrió
   let hayCamara = false;  // con teclado y mouse, el botón sale solo si el equipo tiene cámara
   let camaras = [];       // las que se recorren con «Cambiar de cámara»
   let elegida = "";       // la que se eligió a mano (deviceId)
@@ -92,16 +93,22 @@
 
   /* ---------- Abrir y cerrar ---------- */
 
-  /** ultimo: { texto, nombre, stock } lo recién guardado; se muestra, y ese código no se relee mientras siga enfrente. */
-  function abrir({ ultimo = null } = {}) {
+  /**
+   * ultimo: { texto, nombre, stock } lo recién guardado; se muestra, y ese código no se relee mientras siga enfrente.
+   * capturar(texto): solo leer un código para una casilla (el código de barras de un producto que se corrige), sin buscarlo
+   * en Siigo; escribir(): lo que hace «Escribir el código» en ese caso. para: el producto, para el título.
+   */
+  function abrir({ ultimo = null, capturar = null, escribir: alEscribir = null, para = "" } = {}) {
     if (ventana.open) return;
-    modo = App.vistas.esSiigo() ? "siigo" : "conteo";
+    captura = capturar ? { capturar, escribir: alEscribir } : null;
+    modo = captura ? "captura" : App.vistas.esSiigo() ? "siigo" : "conteo";
     App.mensajes.prepararSonido(); // en el iPhone, el «bip» solo suena si se preparó con este toque
     lecturas.olvidar();
     if (ultimo) lecturas.recordar(ultimo.texto, performance.now());
     ventana.dataset.modo = modo;
-    modoTexto.textContent = modo === "siigo" ? "Siigo · ver precio" : "Para contar";
-    pintarBarras();
+    modoTexto.textContent = { siigo: "Siigo · ver precio", conteo: "Para contar", captura: "Código de barras" + (para ? " · " + para : "") }[modo];
+    if (captura) barras.textContent = "Lo leído queda en su casilla. Revísalo y guarda.";
+    else pintarBarras();
     pintarAviso(ultimo ? avisoGuardado(ultimo) : null);
     tecleado = { texto: "", ultima: 0 };
     ventana.showModal();
@@ -121,9 +128,11 @@
     apagar();
   }
 
-  /** «Escribir el código»: sin cámara, al buscador de la vista, con el teclado del sistema. */
+  /** «Escribir el código»: sin cámara, al buscador de la vista (o a la casilla que la abrió), con el teclado del sistema. */
   function escribir() {
+    const destino = captura;
     cerrar();
+    if (destino) { if (destino.escribir) destino.escribir(); return; }
     if (App.vistas.esSiigo()) App.vistaSiigo.enfocar();
     else App.sugerencias.enfocar();
   }
@@ -343,8 +352,9 @@
     return true;
   }
 
-  /** Lo leído, contra el catálogo de Siigo. Devuelve true si se encontró: la cámara se cierra. */
+  /** Lo leído, contra el catálogo de Siigo. Devuelve true si se encontró: la cámara se cierra. Para una casilla, va directo. */
   function resolver(textos) {
+    if (captura) { capturado(textos[0]); return true; }
     const copia = App.frente.catalogo();
     for (const texto of textos) {
       const productos = App.catalogo.porLectura(copia, texto);
@@ -366,6 +376,23 @@
       if (mia !== sesion || !ventana.open) return; // se cerró a mano mientras tanto
       cerrar();
       entregar(texto, productos);
+    }, VERDE);
+  }
+
+  /** Leído para una casilla: el ✓ un instante y lo leído a quien abrió la cámara. */
+  function capturado(texto) {
+    const mia = ++sesion;
+    const destino = captura;
+    App.mensajes.bip();
+    vibrar(35);
+    video.pause();
+    ventana.dataset.estado = "leido";
+    pintarAviso(null);
+    decir("Leído: " + texto);
+    setTimeout(() => {
+      if (mia !== sesion || !ventana.open) return;
+      cerrar();
+      destino.capturar(texto);
     }, VERDE);
   }
 

@@ -53,5 +53,15 @@
     return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
   }
 
-  App.csv = { crear, fecha, diferencias, revision };
+  /**
+   * Las correcciones guardadas, un dato por fila, para revisarlas con calma o mostrárselas a alguien.
+   * filas: [{ codigo, producto (el nombre en Siigo), dato, antes, despues, como }]
+   */
+  function cambios(filas) {
+    const titulos = ["Código Siigo", "Producto en Siigo", "Qué cambia", "En Siigo", "Corregido", "Cómo va", "Guardado"];
+    const lineas = filas.map((f) => [f.codigo, f.producto, f.dato, f.antes, f.despues, f.como, fecha(f.cuando)].map((valor) => celda(valor ?? "")));
+    return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
+  }
+
+  App.csv = { crear, fecha, diferencias, revision, cambios };
 })(globalThis.App = globalThis.App || {});

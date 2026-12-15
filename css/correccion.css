@@ -1,0 +1,133 @@
+/* Corregir productos de Siigo y pasarlos a Siigo con su plantilla de Excel. */
+
+/* ---------- La ventana ---------- */
+.dialogo.correccion { display: none; width: min(860px, calc(100vw - 24px)); height: min(900px, calc(100dvh - 24px)); padding: 0; overflow: hidden; }
+.dialogo.correccion[open] { display: flex; flex-direction: column; }
+.correccion .correccion-cabeza { flex: none; align-items: flex-start; margin: 0; padding: 20px 22px 12px 26px; }
+.correccion-resumen { margin-top: 4px; color: var(--tinta-2); font-size: 14px; }
+.correccion-barra { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 0 22px 12px 26px; border-bottom: 1px solid var(--linea); }
+.correccion-listas { display: flex; flex-wrap: wrap; gap: 8px; }
+.correccion-listas button {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; height: 38px; padding: 0 14px;
+  border: 1px solid var(--linea-2); border-radius: 20px; background: var(--papel); color: var(--tinta-2); font-weight: 600; white-space: nowrap;
+}
+.correccion-listas button:hover { background: var(--hundido); }
+.correccion-listas b { color: var(--tinta-3); font: 600 14.5px/1 var(--cifra); font-variant-numeric: tabular-nums; }
+.correccion-listas [aria-pressed="true"], .correccion-listas [aria-pressed="true"]:hover { border-color: var(--marca); background: var(--marca); color: #fff; }
+.correccion-listas [aria-pressed="true"] b { color: var(--pistacho); }
+.correccion-buscar { flex: 1 1 220px; }
+
+.correccion-tarjetas {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  display: grid; align-content: start; gap: 12px; padding: 16px 22px; background: var(--hundido);
+}
+.corr-vacia { padding: 48px 12px; color: var(--tinta-2); text-align: center; }
+.corr-todos { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; border: 1px solid var(--pistacho-medio); border-radius: 14px; background: var(--pistacho-suave); }
+.corr-todos p { flex: 1 1 auto; color: var(--tinta-2); font-size: 13.5px; line-height: 1.4; }
+.corr-todos .boton { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.corr-todos .boton svg { color: var(--bien); }
+.corr-todos .boton.principal svg { color: var(--pistacho); }
+.corr-mas { justify-self: center; }
+
+/* ---------- Un producto ---------- */
+.corr-tarjeta { padding: 14px 16px; border: 1px solid var(--linea); border-radius: 16px; background: var(--papel); }
+.corr-tarjeta[data-guardada] { box-shadow: inset 4px 0 0 var(--bien); }
+.correccion .corr-cabeza { display: block; margin: 0; }
+.corr-cabeza h3 { margin: 0; font: 600 16px/1.3 var(--cifra); overflow-wrap: anywhere; }
+.corr-claves { margin-top: 2px; color: var(--tinta-3); font-size: 12.5px; }
+.corr-nota { margin-top: 8px; padding: 7px 10px; border-radius: 10px; background: var(--ojo-suave); color: var(--ojo); font-size: 13px; line-height: 1.4; }
+.corr-nota[data-tipo="bien"] { background: var(--bien-suave); color: var(--bien); }
+.corr-nota[data-tipo="mal"] { background: var(--mal-suave); color: var(--mal); }
+.corr-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 12px; }
+.corr-campo { min-width: 0; }
+.corr-campo[data-clave="nombre"] { grid-column: 1 / -1; }
+.correccion .corr-campo label { display: block; margin: 0 0 4px; color: var(--tinta-2); font-size: 12.5px; font-weight: 600; }
+.corr-campo .campo { height: 44px; padding: 0 12px; font-size: 15px; }
+/* Nombre y marca se guardan en mayúsculas: se ven así desde que se escriben. */
+.corr-campo:is([data-clave="nombre"], [data-clave="marca"]) .campo { text-transform: uppercase; }
+.corr-campo .campo::placeholder { color: var(--tinta-3); text-transform: none; }
+.corr-campo[data-cambia] .campo { border-color: #c5d46e; background: var(--pistacho-suave); }
+.corr-campo .campo:focus { background: var(--papel); }
+.corr-campo .campo[aria-invalid="true"] { border-color: var(--mal); background: var(--mal-suave); }
+.corr-campo .campo:disabled { opacity: .7; }
+.corr-antes { display: block; margin-top: 3px; color: var(--tinta-3); font-size: 12px; overflow-wrap: anywhere; }
+.corr-antes:empty { display: none; }
+.corr-con-boton { display: flex; gap: 8px; }
+.corr-camara {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--linea-2); border-radius: 12px; background: var(--papel); color: var(--marca-viva);
+}
+.corr-camara:hover { background: var(--hundido); }
+.corr-error { margin-top: 8px; color: var(--mal); font-size: 13.5px; font-weight: 550; }
+.corr-error:empty { display: none; }
+.corr-pie { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px; }
+.corr-pie .boton { display: inline-flex; align-items: center; gap: 6px; height: 40px; }
+.corr-pie .boton.principal svg { color: var(--pistacho); }
+
+.correccion-pie { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 22px 16px 26px; border-top: 1px solid var(--linea); }
+.correccion-pie .privado { flex: 1 1 auto; margin: 0; font-size: 12.5px; line-height: 1.35; }
+.correccion-pie .boton { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 46px; }
+.correccion-pie .boton svg { color: var(--marca-viva); }
+.correccion-pie .boton.principal svg { color: var(--pistacho); }
+.correccion-pie .boton[aria-disabled="true"] { opacity: .55; cursor: default; }
+
+/* ---------- Pasar a Siigo ---------- */
+.dialogo.plantilla { width: min(640px, calc(100vw - 24px)); }
+.plantilla-pasos { display: grid; gap: 10px; padding-left: 22px; line-height: 1.45; }
+.plantilla-pasos li::marker { color: var(--marca-viva); font: 600 14px var(--cifra); }
+.plantilla-pasos .boton { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
+.plantilla-pasos .boton svg { color: var(--marca-viva); }
+.plantilla-resultado { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--linea); }
+.plantilla-resultado:empty { display: none; }
+.plantilla-leyendo { color: var(--tinta-2); }
+.plantilla-columnas { color: var(--tinta-2); font-size: 13.5px; }
+.plantilla-columnas b { color: var(--tinta); }
+.plantilla-aviso { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--ojo-suave); color: var(--ojo); font-size: 13.5px; line-height: 1.4; }
+.plantilla-aviso svg { width: 18px; height: 18px; margin-top: 1px; }
+.plantilla-aviso[data-tipo="mal"] { background: var(--mal-suave); color: var(--mal); }
+.plantilla-aviso[data-tipo="bien"] { background: var(--bien-suave); color: var(--bien); }
+.plantilla-archivos { display: grid; gap: 8px; }
+.boton.plantilla-archivo { display: flex; align-items: center; gap: 12px; height: auto; min-height: 54px; padding: 8px 14px; text-align: left; white-space: normal; }
+.plantilla-archivo svg { color: var(--marca-viva); }
+.plantilla-archivo span { display: grid; gap: 1px; }
+.plantilla-archivo small { color: var(--tinta-2); font-weight: 500; }
+.plantilla-archivo[data-bajado] svg { color: var(--bien); }
+.plantilla-archivo[aria-busy="true"] { opacity: .6; cursor: progress; }
+.plantilla-nota { color: var(--tinta-2); font-size: 13px; line-height: 1.45; }
+.dialogo.plantilla > .privado { margin-top: 16px; font-size: 12.5px; }
+
+/* ---------- En la ficha del producto (vista de Siigo) ---------- */
+.siigo-corregir { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 14px; }
+.siigo-corregir .boton { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; }
+.siigo-corregir .boton svg { color: var(--marca-viva); }
+.siigo-corregir small { color: var(--bien); font-size: 12.5px; font-weight: 600; }
+
+/* ---------- Con el dedo: casillas y botones más grandes (16 px de letra: el iPhone no acerca la página) ---------- */
+[data-tactil] .corr-campo .campo { height: 50px; font-size: 16px; }
+[data-tactil] .corr-camara { width: 50px; height: 50px; }
+[data-tactil] .corr-pie .boton { height: 48px; padding: 0 18px; }
+[data-tactil] .correccion-listas button { height: 42px; }
+[data-tactil] .siigo-corregir .boton { height: 46px; }
+
+/* ---------- Celular: la ventana sube desde abajo ---------- */
+@media (max-width: 600px) {
+  .dialogo.correccion, .dialogo.plantilla {
+    width: 100%; max-width: 100%; margin: auto auto 0; border-radius: 22px 22px 0 0;
+  }
+  .dialogo.correccion { height: calc(100dvh - 24px); }
+  .dialogo.plantilla { max-height: calc(100dvh - 24px); padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .correccion .correccion-cabeza { padding: 16px 14px 10px 18px; }
+  .correccion-barra { padding: 0 14px 10px; }
+  .correccion-listas { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 0 14px; scrollbar-width: none; }
+  .correccion-listas::-webkit-scrollbar { display: none; }
+  .correccion-buscar { flex-basis: 100%; }
+  .correccion-tarjetas { padding: 12px; }
+  .corr-tarjeta { padding: 12px 14px; }
+  .corr-campos { grid-template-columns: minmax(0, 1fr); }
+  .corr-todos { flex-direction: column; align-items: stretch; }
+  .corr-todos .boton { justify-content: center; height: 48px; }
+  .corr-pie .boton { flex: 1 1 0; justify-content: center; }
+  .correccion-pie { flex-wrap: wrap; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .correccion-pie .privado { flex-basis: 100%; }
+  .correccion-pie .boton { flex: 1 1 0; justify-content: center; height: 50px; }
+}

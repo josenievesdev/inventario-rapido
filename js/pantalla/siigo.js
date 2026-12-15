@@ -1,7 +1,7 @@
 /*
  * Vista de Siigo en la zona principal (F2 o «Siigo» en el panel): todo el catálogo, buscar en él y ver un producto
  * con su precio en grande, como en la caja del supermercado. Desde el producto se pasa a contarlo o a escanear otro.
- * Solo consulta: no cambia nada aquí ni en Siigo.
+ * Solo consulta: no cambia nada en Siigo. «Corregir datos» guarda las correcciones en este equipo (pantalla/correccion.js).
  */
 (function (App) {
   "use strict";
@@ -70,6 +70,7 @@
       pintarCifra();
       if (App.vistas.esSiigo()) pintar();
     }));
+    App.cambiosSiigo.alCambiar(pintarCorregir);
     pintarCifra();
   }
 
@@ -338,9 +339,28 @@
       ...(enLaHoja ? [] : [crear("div", { clase: "siigo-acciones" }, ...acciones(producto))]),
       pares("datos", [["Grupo", producto.grupo], ["Tipo", producto.tipo], ["Unidad", producto.unidad], ["Activo", producto.activo],
         ["Controla inventario", producto.controla], ["Marca", producto.marca], ["Modelo", producto.modelo],
-        ["Creado", fecha(producto.creado)], ["Última modificación", fecha(producto.modificado)]].filter(([, valor]) => valor))
+        ["Creado", fecha(producto.creado)], ["Última modificación", fecha(producto.modificado)]].filter(([, valor]) => valor)),
+      corregir(producto)
     );
     return nodos;
+  }
+
+  /** Corregir su nombre, referencia, marca o código de barras: se guarda en este equipo y pasa a Siigo con su plantilla. */
+  function corregir(producto) {
+    const guardada = App.correcciones.tieneCambios(App.cambiosSiigo.de(producto.codigo));
+    const boton = crear("button", { clase: "boton", type: "button" }, App.dom.icono("editar"), crear("span", { texto: guardada ? "Ver la corrección" : "Corregir datos" }));
+    boton.addEventListener("click", () => App.vistaCorreccion.abrir({ producto }));
+    return crear("div", { clase: "siigo-corregir", "data-codigo": producto.codigo }, boton,
+      ...(guardada ? [crear("small", { texto: "Corrección guardada, falta pasarla a Siigo" })] : []));
+  }
+
+  /** Al guardar o quitar una corrección, el botón de la ficha abierta lo dice. */
+  function pintarCorregir() {
+    const copia = App.frente.catalogo();
+    document.querySelectorAll(".siigo-corregir").forEach((caja) => {
+      const producto = copia && App.catalogo.porCodigo(copia, caja.dataset.codigo);
+      if (producto) caja.replaceWith(corregir(producto));
+    });
   }
 
   /** Siigo no guarda fotos de los productos: en su lugar, un recuadro con la caja. */

@@ -1,6 +1,7 @@
 /*
  * «Revisar datos» en la vista de Siigo: lo que conviene arreglar en Siigo (repetidos, nombres, referencias…), con ejemplos
- * y la lista para descargar. Solo lee la copia del catálogo: no cambia nada aquí ni en Siigo.
+ * y la lista para descargar. Solo lee la copia del catálogo: no cambia nada en Siigo. «Corregir» lleva a corregirlo
+ * (pantalla/correccion.js).
  */
 (function (App) {
   "use strict";
@@ -11,7 +12,7 @@
   const GRUPOS_EJEMPLO = 3;  // en los repetidos, grupos de ejemplo
   const POR_GRUPO = 4;       // y productos de cada grupo
   let ventana, resumen, puntos, boton;
-  let ultimo = null;         // { copia, analisis }: no se vuelve a revisar el mismo catálogo
+  let ultimo = null;         // { copia, analisis }: lo que se ve
 
   function montar() {
     ventana = buscar("#dialogo-revision");
@@ -21,14 +22,20 @@
     boton.addEventListener("click", abrir);
     buscar("#revision-cerrar").addEventListener("click", () => ventana.close());
     buscar("#revision-todo").addEventListener("click", () => descargarTodo());
+    buscar("#revision-corregir").addEventListener("click", () => {
+      ventana.close();
+      App.vistaCorreccion.abrir();
+    });
     ventana.addEventListener("click", (evento) => { if (evento.target === ventana && App.dom.fuera(ventana, evento)) ventana.close(); });
-    ventana.addEventListener("close", () => { if (App.vistas.esSiigo() && !App.tactil.activo()) App.vistaSiigo.enfocar(); });
+    ventana.addEventListener("close", () => { // con «Corregir», ya hay otra ventana abierta: el cursor se queda en ella
+      if (App.vistas.esSiigo() && !App.tactil.activo() && !document.querySelector("dialog[open]")) App.vistaSiigo.enfocar();
+    });
   }
 
   function analisis() {
     const copia = App.frente.catalogo();
     if (!copia) return null;
-    if (!ultimo || ultimo.copia !== copia) ultimo = { copia, analisis: App.revision.analizar(copia) };
+    if (!ultimo || ultimo.copia !== copia) ultimo = { copia, analisis: App.revision.de(copia) }; // se revisa una vez por copia
     return ultimo.analisis;
   }
 
@@ -44,6 +51,7 @@
       : "Los " + mostrar(datos.revisados) + " productos activos tienen sus datos en orden.";
     puntos.replaceChildren(...datos.puntos.map(tarjeta));
     buscar("#revision-todo").hidden = !conAlgo;
+    buscar("#revision-corregir").hidden = !conAlgo;
     ventana.showModal();
     buscar("#revision-titulo").focus();
     puntos.scrollTop = 0;

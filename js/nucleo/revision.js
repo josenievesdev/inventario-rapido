@@ -66,9 +66,10 @@
 
   /**
    * { revisados, puntos: [{ clave, titulo, porque, casos: [{ producto, nota, grupo }] }], productos: [{ producto, problemas,
-   * nombre, marca, grupo }] }. Solo vienen los puntos con algo y, en productos, los que tienen algo más que la falta del código
-   * de barras, en el orden del catálogo.
+   * nombre, marca, grupo, cambios }] }. Solo vienen los puntos con algo y, en productos, los que tienen algo más que la falta
+   * del código de barras, en el orden del catálogo.
    * nombre y marca son lo propuesto, o "" si no se propone cambio. grupo: número del grupo de repetidos, o null.
+   * cambios: lo que se propone corregir, { nombre, referencia, marca }, solo lo que cambia; referencia "" es vaciarla.
    */
   function analizar(catalogo) {
     const activos = catalogo ? catalogo.productos.filter((producto) => producto.activo !== "No") : [];
@@ -76,10 +77,12 @@
     const fichas = new Map();
     const anotar = (clave, producto, nota = "", propuesta = {}) => {
       casos[clave].push({ producto, nota, grupo: propuesta.grupo || null });
-      if (!fichas.has(producto)) fichas.set(producto, { producto, problemas: [], nombre: "", marca: "", grupo: null });
+      if (!fichas.has(producto)) fichas.set(producto, { producto, problemas: [], nombre: "", marca: "", grupo: null, cambios: {} });
       const ficha = fichas.get(producto);
       ficha.problemas.push(PUNTOS.find((punto) => punto[0] === clave)[1]);
-      Object.assign(ficha, propuesta);
+      const { cambios, ...resto } = propuesta;
+      Object.assign(ficha, resto);
+      if (cambios) Object.assign(ficha.cambios, cambios);
     };
 
     let grupo = 0;
@@ -107,13 +110,17 @@
       if (lista.length < MARCA_DESDE && !marcas.has(referencia)) return;
       // «N/A», «SIN REF» o «---»: no es una marca, solo una referencia vacía.
       const relleno = /^(n\/?a|no|ninguna?|sin\b.*|[\W_x]+)$/.test(referencia);
-      lista.forEach((producto) => anotar("marcaEnReferencia", producto, "Referencia «" + producto.referencia + "» en " + lista.length + " productos",
-        producto.marca || relleno ? {} : { marca: ordenado(producto.referencia) }));
+      // La referencia queda para el código de fábrica (el SKU): la marca pasa a su casilla, si está vacía.
+      lista.forEach((producto) => {
+        const marca = producto.marca || relleno ? "" : ordenado(producto.referencia);
+        anotar("marcaEnReferencia", producto, "Referencia «" + producto.referencia + "» en " + lista.length + " productos",
+          { marca, cambios: marca ? { referencia: "", marca } : { referencia: "" } });
+      });
     });
 
     activos.forEach((producto) => {
       const nombre = ordenado(producto.nombre);
-      if (nombre !== producto.nombre) anotar("nombres", producto, "Quedaría: " + nombre, { nombre });
+      if (nombre !== producto.nombre) anotar("nombres", producto, "Quedaría: " + nombre, { nombre, cambios: { nombre } });
       const bajo = [producto.disponible, ...producto.bodegas].filter((n) => n !== null && n < 0);
       if (bajo.length) anotar("negativos", producto, donde(catalogo, producto));
       if (catalogo.listas.length && !producto.precios.some((precio) => precio > 0)) anotar("sinPrecio", producto);
@@ -137,5 +144,14 @@
     return partes.filter(([, n]) => n !== null && n < 0).map(([nombre, n]) => nombre + ": " + App.numeros.mostrar(n)).join(" · ");
   }
 
-  App.revision = { analizar, huella };
+  const analizados = new WeakMap(); // una copia del catálogo no cambia: se revisa una vez
+
+  /** analizar(catalogo), recordado para esa copia del catálogo. */
+  function de(catalogo) {
+    if (!catalogo) return analizar(null);
+    if (!analizados.has(catalogo)) analizados.set(catalogo, analizar(catalogo));
+    return analizados.get(catalogo);
+  }
+
+  App.revision = { analizar, de, huella };
 })(globalThis.App = globalThis.App || {});

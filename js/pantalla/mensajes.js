@@ -16,8 +16,23 @@
     document.addEventListener("focusin", (evento) => { if (ancla && evento.target !== ancla) limpiar(); });
   }
 
+  /**
+   * Con una ventana abierta, el mensaje va dentro de la de encima: afuera quedaría detrás de su fondo oscuro, y los lectores
+   * de pantalla no lo leerían. Sin ventanas, vuelve a la página.
+   */
+  function alFrente() {
+    const abiertas = document.querySelectorAll("dialog[open]");
+    let destino = document.body;
+    if (abiertas.length) {
+      const encima = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+      destino = (encima && encima.closest("dialog[open]")) || abiertas[abiertas.length - 1];
+    }
+    if (caja.parentNode !== destino) destino.append(caja);
+  }
+
   function poner(texto, tipo, duracion, celda) {
     clearTimeout(reloj);
+    if (texto) alFrente();
     ancla = celda || null;
     caja.textContent = texto;
     caja.dataset.tipo = tipo;

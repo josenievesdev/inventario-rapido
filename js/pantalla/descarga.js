@@ -1,4 +1,4 @@
-/* Descargas: la copia de respaldo y las diferencias con Siigo para el contador. Nada se escribe en Siigo. */
+/* Descargas: la copia de respaldo, las diferencias con Siigo para el contador y la plantilla de Siigo llena. Nada se escribe en Siigo. */
 (function (App) {
   "use strict";
 
@@ -37,38 +37,46 @@
     App.mensajes.bien(filas.length + (filas.length === 1 ? " diferencia" : " diferencias") + (desde ? " con la copia de Siigo del " + desde : ""));
   }
 
-  function bajar(texto, nombre) {
-    const nombreArchivo = nombre + "-" + App.csv.fecha(new Date().toISOString()).slice(0, 10) + ".csv";
+  /** contenido: el texto de un CSV o los bytes de un archivo (la plantilla de Excel llena). Al nombre se le agrega la fecha. */
+  function bajar(contenido, nombre, { tipo = "text/csv;charset=utf-8", extension = "csv" } = {}) {
+    const nombreArchivo = nombre + "-" + App.csv.fecha(new Date().toISOString()).slice(0, 10) + "." + extension;
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
-      bajarAndroid(texto, nombreArchivo);
+      bajarAndroid(contenido, nombreArchivo);
       return;
     }
-    const direccion = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
+    const direccion = URL.createObjectURL(new Blob([contenido], { type: tipo }));
     crear("a", { href: direccion, download: nombreArchivo }).click();
     setTimeout(() => URL.revokeObjectURL(direccion), 5000);
   }
 
-  async function bajarAndroid(texto, nombreArchivo) {
+  function base64(contenido) {
+    if (typeof contenido === "string") return btoa(unescape(encodeURIComponent(contenido)));
+    let binario = "";
+    for (let i = 0; i < contenido.length; i += 0x8000) binario += String.fromCharCode(...contenido.subarray(i, i + 0x8000));
+    return btoa(binario);
+  }
+
+  async function bajarAndroid(contenido, nombreArchivo) {
     try {
       const Filesystem = window.Capacitor.Plugins.Filesystem;
       const Share = window.Capacitor.Plugins.Share;
       await Filesystem.writeFile({
         path: nombreArchivo,
-        data: btoa(unescape(encodeURIComponent(texto))),
+        data: base64(contenido),
         directory: "CACHE"
       });
       if (Share) {
         const resultado = await Filesystem.getUri({ path: nombreArchivo, directory: "CACHE" });
         await Share.share({
           title: "Descargar " + nombreArchivo,
-          text: "Archivo CSV generado por Inventario",
+          text: "Archivo generado por Inventario",
           url: resultado.uri,
-          dialogTitle: "Compartir o guardar CSV"
+          dialogTitle: "Compartir o guardar el archivo"
         });
       }
     } catch (error) {
       console.error("Descarga Android:", error);
-      App.mensajes.nota("No se pudo crear el archivo CSV en Android");
+      App.mensajes.nota("No se pudo crear el archivo en Android");
     }
   }
 

@@ -3,7 +3,7 @@
 #mensaje:empty, #mensaje[data-tipo="mudo"] { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 #mensaje[data-tipo="bien"], #mensaje[data-tipo="nota"], #mensaje[data-tipo="error"] {
-  left: 50%; bottom: 34px; translate: -50% 0; padding: 12px 20px; border-radius: 14px;
+  left: 50%; bottom: 34px; translate: -50% 0; width: max-content; padding: 12px 20px; border-radius: 14px; /* sin max-content, en el celular se encogía a media pantalla */
   background: var(--marca-oscura); color: #fff; font-weight: 500; box-shadow: 0 14px 40px rgba(42, 21, 51, .32); animation: subir .18s ease-out;
 }
 #mensaje[data-tipo="bien"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 11px; border-radius: 50%; background: var(--pistacho); vertical-align: 1px; }
