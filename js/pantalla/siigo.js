@@ -132,6 +132,7 @@
     boton.setAttribute("aria-disabled", String(conectado && siigo.fase !== "libre"));
     if (!conectado) boton.textContent = "Conectar Google Sheets";
     else boton.textContent = siigo.fase === "descargando" ? "Descargando de Siigo…" : "Actualizar desde Siigo";
+    buscar("#siigo-revisar").hidden = !actual;
     const destino = actual ? App.google.enlaceSeguro(actual.enlace) : "";
     enlace.hidden = !destino;
     if (destino) enlace.href = destino;

@@ -72,5 +72,5 @@
     }
   }
 
-  App.descarga = { montar };
+  App.descarga = { montar, bajar };
 })(globalThis.App = globalThis.App || {});

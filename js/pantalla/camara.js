@@ -108,7 +108,12 @@
     encender();
   }
 
-  function cerrar() { if (ventana.open) ventana.close(); }
+  /** Se apaga ya: el aviso «close» del navegador llega después, cuando la hoja de conteo ya se abrió. */
+  function cerrar() {
+    if (!ventana.open) return;
+    ventana.close();
+    detener();
+  }
 
   /** Al cerrarse: se apaga la cámara (la luz verde del equipo también). */
   function detener() {

@@ -40,5 +40,18 @@
     return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
   }
 
-  App.csv = { crear, fecha, diferencias };
+  /**
+   * Lo que conviene arreglar en Siigo (ver App.revision), para corregirlo a mano o con la plantilla de Excel de Siigo.
+   * filas: [{ producto, que, nota, nombre, marca, grupo }]; nombre y marca son lo propuesto ("" si nada).
+   */
+  function revision(filas) {
+    const titulos = ["Código Siigo", "Producto", "Referencia", "Marca", "Código de barras", "Grupo de inventario", "Disponible",
+      "Qué revisar", "Detalle", "Nombre propuesto", "Marca propuesta", "Grupo de parecidos"];
+    const dato = (valor) => (typeof valor === "number" ? numero(valor) : valor === null || valor === undefined ? "" : celda(valor));
+    const lineas = filas.map(({ producto: p, que, nota, nombre, marca, grupo }) => [p.codigo, p.nombre, p.referencia, p.marca, p.barras, p.grupo,
+      p.disponible, que, nota, nombre, marca, grupo].map(dato));
+    return "﻿" + [titulos.map(celda), ...lineas].map((linea) => linea.join(";")).join("\r\n");
+  }
+
+  App.csv = { crear, fecha, diferencias, revision };
 })(globalThis.App = globalThis.App || {});

@@ -175,6 +175,20 @@ Todo se calcula con la copia de Siigo de este equipo, así que cambia cuando lle
 
 Para esto hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión** (ver «Actualizar el script»). Si no, la aplicación avisa que el script no tiene la columna «Código Siigo», o la hoja rechaza lo contado con decimales. Si en Power BI la columna **Stock contado** quedó como número entero, cámbiala a número decimal.
 
+### Revisar datos: lo que conviene arreglar en Siigo
+
+**Revisar datos**, arriba en la vista de Siigo, revisa los productos activos de la copia y muestra:
+
+- **Posibles repetidos:** el mismo nombre con las palabras en otro orden, con minúsculas, tildes o espacios distintos («Cable #12 rojo» y «CABLE ROJO 12»). No encuentra los que tienen palabras distintas («TOMA» y «TOMACORRIENTE»): esos hay que verlos a ojo. Míralos antes de unirlos: pueden ser productos distintos.
+- **Mismo código de barras** en dos productos: al escanear no se sabe cuál es.
+- **Referencia que no parece de fábrica:** sin números y repetida en tres o más productos, o igual a una marca. Suele ser la marca puesta en la referencia.
+- **Nombres con minúsculas o espacios de más**, con el nombre propuesto en mayúsculas.
+- **Cantidad negativa**, **sin precio** y **sin código de barras**.
+
+Tocar un ejemplo lo abre en la vista de Siigo. **Lista**, en cada punto, descarga ese problema en un CSV; **Descargar todo** baja un producto por fila con todo lo que tiene (los que solo no tienen código de barras van en su propia lista). Las columnas **Nombre propuesto** y **Marca propuesta** sirven para corregir varios a la vez con la plantilla de Excel de Siigo para **modificar productos existentes** (de a 500 por archivo; no le cambies las columnas): prueba primero con pocos.
+
+**No cambia nada en Siigo.** Se corrige en Siigo y, después de **Actualizar desde Siigo**, lo arreglado deja de salir. En Siigo, un producto con movimientos no se puede borrar, solo inactivar: lo inactivo no se revisa.
+
 ### Si algo falla
 
 En todos estos casos **no se cambió nada**: queda la copia anterior.

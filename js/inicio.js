@@ -4,9 +4,9 @@
 
   const aviso = document.getElementById("sin-carga");
   const necesarios = ["columnas", "ajustes", "crearEmisor", "textos", "numeros", "productos", "consultas", "fusion", "csv", "catalogo", "precios", "cuenta",
-    "lecturas", "respaldo", "almacen", "inventario", "copiaSiigo", "google", "sincronizador", "siigo",
+    "lecturas", "revision", "respaldo", "almacen", "inventario", "copiaSiigo", "google", "sincronizador", "siigo",
     "dom", "tactil", "mensajes", "celdas", "vistas", "filtros", "frente", "tabla", "captura", "sugerencias", "ficha", "hojaConteo", "dialogos", "vistaSiigo",
-    "camara", "teclado", "encabezado", "descarga", "navegacion"];
+    "camara", "teclado", "encabezado", "descarga", "vistaRevision", "navegacion"];
   if (!App || necesarios.some((nombre) => !App[nombre])) return; // falta un archivo: queda el aviso de la página
 
   if (!App.almacen.disponible()) {
@@ -36,7 +36,7 @@
     const { recuperados } = await App.almacen.preparar();
     App.inventario.iniciar();
     [App.tactil, App.mensajes, App.vistas, App.filtros, App.tabla, App.captura, App.sugerencias, App.ficha, App.hojaConteo, App.dialogos, App.vistaSiigo,
-      App.camara, App.teclado, App.encabezado, App.descarga, App.navegacion]
+      App.camara, App.teclado, App.encabezado, App.descarga, App.vistaRevision, App.navegacion]
       .forEach((pieza) => pieza.montar());
 
     App.inventario.alCambiar(() => {

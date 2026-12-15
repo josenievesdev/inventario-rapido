@@ -131,6 +131,7 @@
             <p id="siigo-estado" class="siigo-estado" role="status"></p>
           </div>
           <a id="siigo-hoja" class="boton" target="_blank" rel="noopener noreferrer" hidden>Ver en la hoja</a>
+          <button id="siigo-revisar" class="boton" type="button" hidden>Revisar datos</button>
           <button id="siigo-actualizar" class="boton principal" type="button">Actualizar desde Siigo</button>
         </header>
         <div class="siigo-lista" data-bodegas="0" data-vacia>
@@ -294,6 +295,22 @@
     <footer id="hs-pie" class="hs-pie"></footer>
   </dialog>
 
+  <!-- Revisar datos: lo que conviene arreglar en Siigo. Solo lee la copia del catálogo. -->
+  <dialog id="dialogo-revision" class="dialogo revision" aria-labelledby="revision-titulo">
+    <header>
+      <div>
+        <h2 id="revision-titulo" tabindex="-1">Por arreglar en Siigo</h2>
+        <p id="revision-resumen" class="revision-resumen"></p>
+      </div>
+      <button id="revision-cerrar" class="cerrar" type="button" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
+    </header>
+    <div id="revision-puntos" class="revision-puntos"></div>
+    <footer class="revision-pie">
+      <p class="privado"><svg aria-hidden="true"><use href="#i-candado"/></svg>Solo revisa la copia: no cambia nada en Siigo. Corrígelo en Siigo y luego «Actualizar desde Siigo».</p>
+      <button id="revision-todo" class="boton principal" type="button"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar todo</button>
+    </footer>
+  </dialog>
+
   <!-- Escanear con la cámara: el recuadro de la caja del supermercado. Solo lee códigos: no guarda fotos. -->
   <dialog id="camara" class="camara" aria-labelledby="cam-titulo">
     <video id="cam-video" class="cam-video" playsinline muted autoplay disablepictureinpicture aria-hidden="true"></video>
@@ -332,6 +349,7 @@
   <script src="js/nucleo/precios.js"></script>
   <script src="js/nucleo/cuenta.js"></script>
   <script src="js/nucleo/lecturas.js"></script>
+  <script src="js/nucleo/revision.js"></script>
   <script src="js/datos/respaldo.js"></script>
   <script src="js/datos/almacen.js"></script>
   <script src="js/datos/inventario.js"></script>
@@ -357,6 +375,7 @@
   <script src="js/pantalla/teclado.js"></script>
   <script src="js/pantalla/encabezado.js"></script>
   <script src="js/pantalla/descarga.js"></script>
+  <script src="js/pantalla/revision.js"></script>
   <script src="js/pantalla/navegacion.js"></script>
   <script src="js/pantalla/externos.js"></script>
   <script src="js/inicio.js"></script>

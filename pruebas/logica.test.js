@@ -8,7 +8,7 @@ const vm = require("vm");
 const raiz = path.join(__dirname, "..");
 const contexto = vm.createContext({ console, Intl, URL });
 ["configuracion/columnas", "configuracion/ajustes", "nucleo/eventos", "nucleo/textos", "nucleo/numeros", "nucleo/productos",
-  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "nucleo/precios", "nucleo/cuenta", "nucleo/lecturas", "google/conexion"].forEach((archivo) => {
+  "nucleo/consultas", "nucleo/fusion", "nucleo/csv", "nucleo/catalogo", "nucleo/precios", "nucleo/cuenta", "nucleo/lecturas", "nucleo/revision", "google/conexion"].forEach((archivo) => {
   vm.runInContext(fs.readFileSync(path.join(raiz, "js", archivo + ".js"), "utf8"), contexto, { filename: archivo });
 });
 const App = vm.runInContext("App", contexto);
@@ -440,4 +440,49 @@ test("cada #id que busca el código existe en index.html", () => {
   });
   assert.ok(buscados.length > 40, "se encontraron " + buscados.length);
   buscados.forEach(([archivo, id]) => assert.ok(ids.has(id), archivo + " busca #" + id));
+});
+
+test("revisar datos: el mismo producto escrito de varias maneras se agrupa", () => {
+  const { huella } = App.revision;
+  assert.equal(huella("Cable #12 rojo"), huella("CABLE ROJO 12"));
+  assert.equal(huella("TUBO DE 1/2 PVC"), huella("tubo pvc 1/2"));
+  assert.equal(huella("Bombillo LED 9W"), huella("BOMBILLO  LED 9 W"));
+  assert.equal(huella("Alambre 2,5 mm"), huella("ALAMBRE 2.5 MM"));
+  assert.notEqual(huella("TUBO 1/2"), huella("TUBO 3/4"));
+  assert.notEqual(huella("BREAKER 20A"), huella("BREAKER 30A"));
+  assert.notEqual(huella("CABLE 12"), huella("CABLE 1 2")); // 12 no es 1 y 2
+});
+
+test("revisar datos: repetidos, nombres, referencias con la marca, negativos, sin precio y sin barras", () => {
+  const columnas = ["codigo", "nombre", "referencia", "barras", "marca", "tipo", "activo", "disponible"].map((clave) => ({ clave, titulo: clave }))
+    .concat([{ clave: "bodega:9", titulo: "Bodega CR 9", nombre: "CR 9" }, { clave: "precio:COP|1", titulo: "Precio de venta 1" }]);
+  const catalogo = App.catalogo.armar({ columnas, filas: [
+    ["1", "CABLE #12 ROJO", "THW12R", "7701", "", "Producto", "Sí", 10, 10, 5000],
+    ["2", "cable rojo 12", "SCHNEIDER", "7701", "", "Producto", "Sí", 3, 3, 5000],
+    ["3", "BREAKER 20A", "SCHNEIDER", "7702", "", "Producto", "Sí", -2, -2, 30000],
+    ["4", "BREAKER 30A", "schneider", "", "", "Producto", "Sí", 4, 4, null],
+    ["5", "TOMA  DOBLE", "N/A", "7703", "LEVITON", "Producto", "Sí", 1, 1, 9000],
+    ["6", "CABLE ROJO 12", "", "", "", "Producto", "No", 0, 0, 5000],      // inactivo: no se revisa
+    ["7", "INSTALACION", "", "", "", "Servicio", "Sí", null, null, 50000]  // servicio: no lleva barras
+  ] });
+  const r = App.revision.analizar(catalogo);
+  const de = (clave) => (r.puntos.find((p) => p.clave === clave) || { casos: [] }).casos.map((c) => c.producto.codigo);
+  assert.equal(r.revisados, 6);
+  igual(de("repetidos"), ["1", "2"]);
+  igual(de("barrasRepetidas"), ["1", "2"]);
+  igual(de("marcaEnReferencia"), ["2", "3", "4"]);  // SCHNEIDER en 3 productos; «N/A» solo una vez
+  igual(de("nombres"), ["2", "5"]);
+  igual(de("negativos"), ["3"]);
+  igual(de("sinPrecio"), ["4"]);
+  igual(de("sinBarras"), ["4"]);
+  const ficha = (codigo) => r.productos.find((f) => f.producto.codigo === codigo);
+  assert.equal(ficha("2").nombre, "CABLE ROJO 12");
+  assert.equal(ficha("5").nombre, "TOMA DOBLE");
+  assert.equal(ficha("3").marca, "SCHNEIDER");
+  assert.equal(ficha("1").grupo, ficha("2").grupo);
+  assert.equal(r.puntos.find((p) => p.clave === "negativos").casos[0].nota, "CR 9: -2 · Disponible: -2");
+  assert.equal(ficha("7"), undefined);
+  const csv = App.csv.revision([{ producto: ficha("2").producto, que: "Nombres", nota: "", nombre: "CABLE ROJO 12", marca: "", grupo: 1 }]).split("\r\n");
+  assert.equal(csv[1], '"2";"cable rojo 12";"SCHNEIDER";"";"7701";"";3;"Nombres";"";"CABLE ROJO 12";"";1');
+  igual(App.revision.analizar(null).puntos, []);
 });

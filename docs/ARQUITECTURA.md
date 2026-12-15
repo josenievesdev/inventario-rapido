@@ -84,6 +84,7 @@ inventario-rapido/
 │  │  ├─ precios.js        precios de venta: compra × IVA × ganancia
 │  │  ├─ cuenta.js         el teclado de números de la hoja de conteo (20 + 8 + 3)
 │  │  ├─ lecturas.js       qué códigos de la cámara valen: dígito de control, dos cuadros y no repetir
+│  │  ├─ revision.js       qué conviene arreglar en Siigo: repetidos, nombres, referencias, negativos…
 │  │  └─ eventos.js        avisos entre módulos
 │  ├─ datos/
 │  │  ├─ almacen.js        guardado en el navegador y unión de las dos copias
@@ -113,6 +114,7 @@ inventario-rapido/
 │  │  ├─ siigo.js          vista de Siigo: todo el catálogo, buscar y ver un producto (al lado o, con el dedo, en una hoja)
 │  │  ├─ camara.js         escanear con la cámara: encenderla, leer el recuadro y llevar al producto
 │  │  ├─ descarga.js       CSV de respaldo y CSV de diferencias para el contador
+│  │  ├─ revision.js       ventana «Revisar datos»: lo que conviene arreglar en Siigo, con ejemplos y su lista
 │  │  └─ dom.js            crear y buscar elementos
 │  ├─ vendor/              zxing-wasm 3.1.9 sin cambios, su .wasm en base64 y LICENCIAS.txt (MIT y Apache-2.0)
 │  └─ inicio.js            une todo

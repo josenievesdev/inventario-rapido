@@ -187,3 +187,43 @@
   .siigo-detalle { grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 1px solid var(--linea); border-radius: 0; background: var(--hundido); box-shadow: none; }
   .siigo-detalle[data-vacio] { display: grid; }
 }
+
+/* ---------- Revisar datos: lo que conviene arreglar en Siigo ---------- */
+.dialogo.revision { display: none; width: min(720px, calc(100vw - 24px)); padding: 0; overflow: hidden; }
+.dialogo.revision[open] { display: flex; flex-direction: column; }
+.revision > header { flex: none; align-items: flex-start; margin: 0; padding: 22px 22px 14px 26px; border-bottom: 1px solid var(--linea); }
+.revision-resumen { margin-top: 4px; color: var(--tinta-2); font-size: 14px; }
+.revision-puntos { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; gap: 12px; padding: 16px 22px; background: var(--hundido); }
+.revision-puntos:empty { display: none; }
+.revision-punto { padding: 14px 16px 12px; border: 1px solid var(--linea); border-radius: 16px; background: var(--papel); }
+.revision-punto header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.revision-punto h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; font: 600 16.5px/1.25 var(--cifra); }
+.revision-punto h3 b { padding: 1px 9px; border-radius: 20px; background: var(--ojo-suave); color: var(--ojo); font: 700 13.5px/1.5 var(--cifra); font-variant-numeric: tabular-nums; }
+.revision-punto[data-clave="repetidos"] h3 b, .revision-punto[data-clave="negativos"] h3 b, .revision-punto[data-clave="barrasRepetidas"] h3 b { background: var(--mal-suave); color: var(--mal); }
+.revision-bajar { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 38px; padding: 0 12px; }
+.revision-bajar svg { width: 18px; height: 18px; color: var(--marca-viva); }
+.revision-porque { margin-top: 4px; color: var(--tinta-2); font-size: 13.5px; line-height: 1.4; }
+.revision-ejemplos { margin: 8px 0 0; padding: 0; list-style: none; }
+.revision-ejemplos button {
+  display: grid; gap: 1px; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px; background: none; color: var(--tinta);
+  text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.revision-ejemplos button:hover, .revision-ejemplos button:active { background: var(--pistacho-suave); }
+.revision-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.revision-ejemplos small { overflow: hidden; color: var(--tinta-2); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+/* Los repetidos, por grupos: cada grupo en su recuadro */
+.revision-grupos { display: grid; gap: 8px; margin-top: 8px; }
+.revision-grupos .revision-ejemplos { margin: 0; padding: 3px; border-left: 3px solid var(--mal-suave); border-radius: 4px 10px 10px 4px; background: var(--hundido); }
+.revision-mas { margin: 6px 10px 0; color: var(--tinta-3); font-size: 12.5px; }
+.revision-ejemplos .revision-mas { margin: 0; padding: 2px 10px 6px; list-style: none; }
+.revision-pie { display: flex; align-items: center; gap: 14px; flex: none; padding: 12px 22px 16px 26px; border-top: 1px solid var(--linea); }
+.revision-pie .privado { flex: 1 1 auto; margin: 0; font-size: 12.5px; line-height: 1.35; }
+.revision-pie .boton { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 46px; }
+.revision-pie .boton svg { color: var(--pistacho); }
+@media (max-width: 600px) {
+  .dialogo.revision { width: 100%; max-width: 100%; max-height: calc(100dvh - 40px); margin: auto auto 0; border-radius: 22px 22px 0 0; }
+  .revision > header { padding: 18px 14px 12px 18px; }
+  .revision-puntos { padding: 12px; }
+  .revision-pie { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .revision-pie .boton { justify-content: center; height: 50px; }
+}
